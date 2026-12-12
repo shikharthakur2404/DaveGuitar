@@ -246,15 +246,33 @@
                   <button type="button" class="link-btn" id="toggleTabBtn" aria-expanded="false">
                     Show Tab Snippet
                   </button>
+                  <button type="button" class="link-btn" id="toggleTunerBtn" aria-expanded="false">
+                    Guitar Tuner
+                  </button>
                   <a
                     id="youtubeOutLink"
-                    href="https://www.youtube.com/watch?v=sza8lU68ads"
+                    href="https://www.youtube.com/@Futureguitarist"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="link-btn"
                   >
                     Open on YouTube &nearr;
                   </a>
+                </div>
+              </div>
+
+              <div class="tuner-drawer" id="tunerDrawer" hidden>
+                <div class="tab-drawer-head">
+                  <span id="tunerStatus">Tap a string to hear its reference pitch (Standard E A D G B E)</span>
+                  <button type="button" class="link-btn" id="tunerStopBtn" hidden>Stop Tone</button>
+                </div>
+                <div class="tuner-pegs" id="tunerPegs">
+                  <button type="button" class="tuner-peg" data-freq="82.41" data-note="E2"><strong>6 · E</strong><small>82.4 Hz</small></button>
+                  <button type="button" class="tuner-peg" data-freq="110.00" data-note="A2"><strong>5 · A</strong><small>110 Hz</small></button>
+                  <button type="button" class="tuner-peg" data-freq="146.83" data-note="D3"><strong>4 · D</strong><small>146.8 Hz</small></button>
+                  <button type="button" class="tuner-peg" data-freq="196.00" data-note="G3"><strong>3 · G</strong><small>196 Hz</small></button>
+                  <button type="button" class="tuner-peg" data-freq="246.94" data-note="B3"><strong>2 · B</strong><small>246.9 Hz</small></button>
+                  <button type="button" class="tuner-peg" data-freq="329.63" data-note="E4"><strong>1 · e</strong><small>329.6 Hz</small></button>
                 </div>
               </div>
 

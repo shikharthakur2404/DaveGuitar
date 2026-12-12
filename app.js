@@ -150,6 +150,11 @@ const toggleTabBtn = document.getElementById('toggleTabBtn');
 const tabDrawer = document.getElementById('tabDrawer');
 const tabInfo = document.getElementById('tabInfo');
 const tabCode = document.getElementById('tabCode');
+const toggleTunerBtn = document.getElementById('toggleTunerBtn');
+const tunerDrawer = document.getElementById('tunerDrawer');
+const tunerPegs = document.getElementById('tunerPegs');
+const tunerStatus = document.getElementById('tunerStatus');
+const tunerStopBtn = document.getElementById('tunerStopBtn');
 const learnThisSongBtn = document.getElementById('learnThisSongBtn');
 const playlist = document.getElementById('playlist');
 const playlistMoreWrap = document.getElementById('playlistMoreWrap');
@@ -2419,6 +2424,90 @@ toggleTabBtn.addEventListener('click', () => {
   toggleTabBtn.setAttribute('aria-expanded', String(willOpen));
   toggleTabBtn.textContent = willOpen ? 'Hide Tab Snippet' : 'Show Tab Snippet';
 });
+
+// Zero-dependency acoustic Web Audio guitar tuner
+let tunerCtx = null;
+let tunerLoopId = null;
+
+function stopTunerLoop() {
+  if (tunerLoopId) {
+    clearInterval(tunerLoopId);
+    tunerLoopId = null;
+  }
+  if (tunerPegs) {
+    tunerPegs.querySelectorAll('.tuner-peg').forEach((p) => p.classList.remove('is-ringing'));
+  }
+  if (tunerStopBtn) tunerStopBtn.hidden = true;
+}
+
+function pluckGuitarTone(freq) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  if (!tunerCtx) tunerCtx = new AudioCtx();
+  if (tunerCtx.state === 'suspended') tunerCtx.resume();
+
+  const now = tunerCtx.currentTime;
+  const master = tunerCtx.createGain();
+  master.gain.setValueAtTime(0.001, now);
+  master.gain.exponentialRampToValueAtTime(0.28, now + 0.015);
+  master.gain.exponentialRampToValueAtTime(0.0008, now + 2.3);
+  master.connect(tunerCtx.destination);
+
+  const filter = tunerCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(freq * 6, now);
+  filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 1.8);
+  filter.connect(master);
+
+  [1, 2, 3].forEach((mult, idx) => {
+    const osc = tunerCtx.createOscillator();
+    osc.type = idx === 0 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(freq * mult, now);
+    const g = tunerCtx.createGain();
+    g.gain.setValueAtTime(idx === 0 ? 0.7 : 0.22 / mult, now);
+    osc.connect(g);
+    g.connect(filter);
+    osc.start(now);
+    osc.stop(now + 2.4);
+  });
+}
+
+if (toggleTunerBtn && tunerDrawer) {
+  toggleTunerBtn.addEventListener('click', () => {
+    const willOpen = tunerDrawer.hidden;
+    tunerDrawer.hidden = !willOpen;
+    toggleTunerBtn.setAttribute('aria-expanded', String(willOpen));
+    toggleTunerBtn.textContent = willOpen ? 'Hide Tuner' : 'Guitar Tuner';
+    if (!willOpen) stopTunerLoop();
+  });
+}
+
+if (tunerPegs) {
+  tunerPegs.addEventListener('click', (event) => {
+    const peg = event.target.closest('.tuner-peg');
+    if (!peg) return;
+    const freq = Number(peg.getAttribute('data-freq'));
+    const note = peg.getAttribute('data-note') || '';
+    const wasActive = peg.classList.contains('is-ringing');
+    stopTunerLoop();
+    if (wasActive) {
+      if (tunerStatus) tunerStatus.textContent = 'Tap a string to hear its reference pitch (Standard E A D G B E)';
+      return;
+    }
+    peg.classList.add('is-ringing');
+    if (tunerStatus) tunerStatus.textContent = `Ringing ${note} (${freq} Hz) · Match your string pitch`;
+    if (tunerStopBtn) tunerStopBtn.hidden = false;
+    pluckGuitarTone(freq);
+    tunerLoopId = setInterval(() => pluckGuitarTone(freq), 2500);
+  });
+}
+
+if (tunerStopBtn) {
+  tunerStopBtn.addEventListener('click', () => {
+    stopTunerLoop();
+    if (tunerStatus) tunerStatus.textContent = 'Tap a string to hear its reference pitch (Standard E A D G B E)';
+  });
+}
 
 learnThisSongBtn.addEventListener('click', () => {
   const video = (siteState.videos || []).find((v) => v.id === activeId);
