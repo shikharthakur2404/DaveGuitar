@@ -1,0 +1,357 @@
+{
+  "theme": "amber-studio",
+  "layout": "studio-split",
+  "language": "en",
+  "aiDesign": {
+    "enabled": false,
+    "fontPairing": "editorial-serif",
+    "customVars": {}
+  },
+  "aiQuota": {
+    "maxPrompts": 4,
+    "usedPrompts": 0,
+    "history": []
+  },
+  "sectionOrder": [
+    "listen",
+    "courses",
+    "classes",
+    "contact"
+  ],
+  "hiddenSections": [],
+  "deletedBlocks": {
+    "heroPhoto": false,
+    "tricityNote": false,
+    "tabDrawer": false
+  },
+  "profile": {
+    "name": "Davinder Singh",
+    "channelName": "Future Guitarist",
+    "handle": "@Futureguitarist",
+    "youtubeUrl": "https://www.youtube.com/@Futureguitarist",
+    "eyebrow": "Sector 70, Mohali · Pracheen Kala Kendra Faculty · 97.7K+ Views",
+    "headline": "Where strings tell stories: lessons & covers.",
+    "lead": "I’m Davinder, Guitar teacher at Pracheen Kala Kendra and creator of Future Guitarist (1.1K+ subscribers, 93 videos). Offering house classes in Sector 70, Mohali, private 1-on-1 tuitions, online Zoom/Meet sessions, and structured video courses.",
+    "tricityNote": "Serving Sector 70 Mohali, Chandigarh (Sectors 34–44), Panchkula & Zirakpur · Studio guitars available for your trial session.",
+    "phone": "",
+    "email": "",
+    "upiId": "",
+    "locationText": "Sector 70, Mohali (2 mins from Pracheen Kala Kendra, Sector 71)"
+  },
+  "slotStepMinutes": 30,
+  "weeklyHours": {
+    "0": {
+      "enabled": true,
+      "start": "10:30",
+      "end": "13:30"
+    },
+    "1": {
+      "enabled": true,
+      "start": "17:00",
+      "end": "20:30"
+    },
+    "2": {
+      "enabled": true,
+      "start": "17:00",
+      "end": "20:30"
+    },
+    "3": {
+      "enabled": true,
+      "start": "17:00",
+      "end": "20:30"
+    },
+    "4": {
+      "enabled": true,
+      "start": "17:00",
+      "end": "20:30"
+    },
+    "5": {
+      "enabled": true,
+      "start": "17:00",
+      "end": "20:30"
+    },
+    "6": {
+      "enabled": true,
+      "start": "10:30",
+      "end": "14:00"
+    }
+  },
+  "videos": [
+    {
+      "id": "I9sl2Pf7TyI",
+      "title": "Demon Slayer · Kamado Tanjirou no Uta (Fingerstyle Guitar Cover)",
+      "duration": "1:49",
+      "views": "3.6K views",
+      "categories": [
+        "Fingerstyle",
+        "Anime & Soundtracks"
+      ],
+      "tuning": "Standard (E A D G B E) · Fingerstyle",
+      "tab": "e|-------0-----------0-----------2-----------0---|\nB|-----1---1-------3---3-------3---3-------1---1-|\nG|---2-------2---0-------0---2-------2---2-------|\nD|-2-----------0-----------0-----------2---------|\nA|-0-----------------------------------0---------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "knYtG1xjZmw",
+      "title": "Game of Thrones Theme · Fingerstyle Guitar Cover",
+      "duration": "1:49",
+      "views": "1.7K views",
+      "categories": [
+        "Fingerstyle",
+        "Anime & Soundtracks"
+      ],
+      "tuning": "Standard (E A D G B E) · 3/4 Time",
+      "tab": "e|-----------------------------------------------|\nB|-3-------1-----------3-------1-----------------|\nG|---0---0---0---0-------0---0---0---0-----------|\nD|-----2-------2---2-------2-------2---2---------|\nA|-3-------------------3-------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "7o8tcWCxgMw",
+      "title": "Hotel California · Guitar Solo Cover",
+      "duration": "2:23",
+      "views": "283 views",
+      "categories": [
+        "Electric Solos"
+      ],
+      "tuning": "Standard (E A D G B E) · Lead Solo",
+      "tab": "e|-------------10-12b14--12-10-------------------|\nB|-------10-12-----------------12-10-------------|\nG|-9-11------------------------------11-9--------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "UXmfR-73zOM",
+      "title": "Pirates of the Caribbean | Epic Guitar Cover",
+      "duration": "1:18",
+      "views": "75 views",
+      "categories": [
+        "Fingerstyle",
+        "Anime & Soundtracks"
+      ],
+      "tuning": "Standard (E A D G B E) · 6/8 Time",
+      "tab": "e|-----------------------------------------------|\nB|-----------------------------------------------|\nG|-----0-2---2-2-4-5---5-5-7-4---4-2-0-0-2-------|\nD|-0-2-------------------------------------------|\nA|-----------------------------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "bRi16yqzINk",
+      "title": "Boulevard Of Broken Dreams · Green Day Fingerstyle Cover",
+      "duration": "2:08",
+      "views": "73 views",
+      "categories": [
+        "Fingerstyle"
+      ],
+      "tuning": "Standard (E A D G B E)",
+      "tab": "e|---------0-------------------0-----------------|\nB|-----0-----0---3---0-----1-----1---3---1-------|\nG|---0---0---------------0---0-------------------|\nD|-2-------------------2-------------------------|\nA|---------------------3-------------------------|\nE|-0---------------------------------------------|"
+    },
+    {
+      "id": "v3M70xOvF3Q",
+      "title": "Gulabi Aankhen (गुलाबी आँखें) · Rock Version Guitar Cover",
+      "duration": "1:41",
+      "views": "69 views",
+      "categories": [
+        "Bollywood",
+        "Electric Solos"
+      ],
+      "tuning": "Standard (E A D G B E) · Rock",
+      "tab": "e|-----------------------------------------------|\nB|-----5---6-5---3-5---5-6-5---3-5---------------|\nG|-5-7-------------------------------------------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "qBsY41jcEhg",
+      "title": "Dil To Bachcha Hai Ji | Unplugged Cover (Rahat Fateh Ali Khan)",
+      "duration": "2:11",
+      "views": "62 views",
+      "categories": [
+        "Bollywood",
+        "Fingerstyle"
+      ],
+      "tuning": "Standard (E A D G B E) · Unplugged",
+      "tab": "e|-------0-----------0-----------0---------------|\nB|-----1---1-------3---3-------1---1-------------|\nG|---2-------2---2-------2---0-------0-----------|\nD|-2-----------0-----------2---------------------|\nA|-0-----------------------3---------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "JyMRkFCHPCQ",
+      "title": "The Last Of Us Theme · Fingerstyle Guitar Cover",
+      "duration": "2:00",
+      "views": "56 views",
+      "categories": [
+        "Fingerstyle",
+        "Anime & Soundtracks"
+      ],
+      "tuning": "Standard (E A D G B E)",
+      "tab": "e|-----0-------0-------0-------0-----------------|\nB|---0---0---0---0---0---0---0---0---------------|\nG|-0-------2-------4-------2---------------------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-0---------------------------------------------|"
+    },
+    {
+      "id": "f9e8fS-NXcU",
+      "title": "Für Elise · Beethoven | Fingerstyle Guitar Cover",
+      "duration": "1:37",
+      "views": "55 views",
+      "categories": [
+        "Fingerstyle"
+      ],
+      "tuning": "Standard (E A D G B E) · Classical",
+      "tab": "e|-12-11-12-11-12-7-10-8-5-----------------------|\nB|-----------------------------------------------|\nG|-----------------------------------------------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "DdiPChhPNIo",
+      "title": "Guns N’ Roses – Don’t Cry | Guitar Solo Cover",
+      "duration": "0:43",
+      "views": "53 views",
+      "categories": [
+        "Electric Solos"
+      ],
+      "tuning": "Standard / Lead Solo",
+      "tab": "e|-------------12-15b17--15-13-12----------------|\nB|-------13-15--------------------15-13b15-------|\nG|-12-14-----------------------------------------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "jMAEwrxoXno",
+      "title": "Nothing Else Matters · Metallica (Guitar Cover)",
+      "duration": "1:34",
+      "views": "51 views",
+      "categories": [
+        "Fingerstyle"
+      ],
+      "tuning": "Standard (E A D G B E) · 6/8",
+      "tab": "e|-------0-----------0-----------0---------------|\nB|-----0---0-------0---0-------0---0-------------|\nG|---0-------0---0-------0---0-------0-----------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-0-----------0-----------0-----------0---7-----|"
+    },
+    {
+      "id": "_L4OyYcciV4",
+      "title": "Pulp Fiction Theme (Misirlou) · Guitar Cover",
+      "duration": "2:22",
+      "views": "50 views",
+      "categories": [
+        "Electric Solos",
+        "Anime & Soundtracks"
+      ],
+      "tuning": "Standard (E A D G B E) · Alternate Picking",
+      "tab": "e|-----------------------------------------------|\nB|-----------------------------------------------|\nG|-----------------------------------------------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-0-0-0-1-1-1-4-4-4-5-5-5-7-7-7-8-8-8-11-11-11--|"
+    },
+    {
+      "id": "Q8_8JMkop3U",
+      "title": "Bohemian Rhapsody · Guitar Solo",
+      "duration": "0:38",
+      "views": "45 views",
+      "categories": [
+        "Electric Solos"
+      ],
+      "tuning": "Standard (E A D G B E) · Lead Solo",
+      "tab": "e|-------------11-13b15--13-11-------------------|\nB|-------11-13-----------------13-11-------------|\nG|-10-12-----------------------------------------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "87_NdBWaeRM",
+      "title": "ROCKSTAR: Sadda Haq · Guitar Solo Cover",
+      "duration": "0:48",
+      "views": "43 views",
+      "categories": [
+        "Bollywood",
+        "Electric Solos"
+      ],
+      "tuning": "Standard / Heavy Rock",
+      "tab": "e|-----------------------------------------------|\nB|-------12-14-15--14-12-------------------------|\nG|-11-14-----------------14-11-------------------|\nD|-----------------------------------------------|\nA|-----------------------------------------------|\nE|-----------------------------------------------|"
+    },
+    {
+      "id": "TWlWxLGRE0g",
+      "title": "Pehle Bhi Main · Guitar Cover With Tabs (Strings Duet)",
+      "duration": "1:34",
+      "views": "291 views",
+      "categories": [
+        "Bollywood",
+        "Tabs"
+      ],
+      "tuning": "Standard (E A D G B E) · ~72 BPM",
+      "tab": "e|---------0---------0---------0---------0-------|\nB|-----1-------1---------1---------1-------------|\nG|---2---2---2---------2---2---2-----------------|\nD|-2-----------------0---------------------------|\nA|-0---------------------------------------------|\nE|-----------------------------------------------|"
+    }
+  ],
+  "classes": [
+    {
+      "id": "pkk-faculty",
+      "title": "Pracheen Kala Kendra",
+      "meta": "Dept. of Music · Mohali",
+      "role": "Guitar Faculty",
+      "desc": "Official Guitar instructor teaching acoustic and electric fundamentals, Western and Indian melodic phrasing, graded certification exams, and stage readiness."
+    },
+    {
+      "id": "house-sec70",
+      "title": "House Guitar Classes",
+      "meta": "Sector 70, Mohali · In-Person",
+      "role": "Home Studio Batches & Individual Slots",
+      "desc": "Students visit Davinder’s Sector 70 home studio for focused hands-on coaching · posture, chord transitions, fingerstyle independence, and rhythm control."
+    },
+    {
+      "id": "private-tuition",
+      "title": "Private 1-on-1 & Online Classes",
+      "meta": "Mohali · Zoom & Google Meet",
+      "role": "In-Person or Live Video Sessions",
+      "desc": "Custom-paced private sessions in Mohali or live online via Zoom / Google Meet for beginners, Bollywood covers, or rock guitar solos, with practice tabs after class."
+    }
+  ],
+  "courses": [
+    {
+      "id": "beginner-guitar",
+      "title": "Beginner Guitar Foundation",
+      "level": "Beginner",
+      "priceInr": 999,
+      "paymentLink": "",
+      "summary": "Posture, open chords, smooth transitions, strumming rhythm, reading tabs, and your first full Bollywood & acoustic songs.",
+      "lessons": [
+        {
+          "id": "beg-1",
+          "title": "Lesson 1 · Posture, Fretboard & First Melodies",
+          "duration": "1:34",
+          "isFreePreview": true,
+          "sourceType": "youtube",
+          "youtubeId": "TWlWxLGRE0g",
+          "videoFile": ""
+        },
+        {
+          "id": "beg-2",
+          "title": "Lesson 2 · Unplugged Chords & Strumming (Dil To Bachcha Hai Ji)",
+          "duration": "2:11",
+          "isFreePreview": false,
+          "sourceType": "youtube",
+          "youtubeId": "qBsY41jcEhg",
+          "videoFile": ""
+        },
+        {
+          "id": "beg-3",
+          "title": "Lesson 3 · Fingerstyle Basics (Boulevard Of Broken Dreams)",
+          "duration": "2:08",
+          "isFreePreview": false,
+          "sourceType": "youtube",
+          "youtubeId": "bRi16yqzINk",
+          "videoFile": ""
+        }
+      ]
+    },
+    {
+      "id": "advanced-guitar",
+      "title": "Advanced Fingerstyle & Electric Lead",
+      "level": "Advanced",
+      "priceInr": 1999,
+      "paymentLink": "",
+      "summary": "Expressive anime & cinematic fingerstyle arrangements, Beethoven classical phrasing, alternate picking, bends, and iconic rock solos.",
+      "lessons": [
+        {
+          "id": "adv-1",
+          "title": "Lesson 1 · Cinematic Fingerstyle (Demon Slayer · Kamado Tanjirou no Uta)",
+          "duration": "1:49",
+          "isFreePreview": true,
+          "sourceType": "youtube",
+          "youtubeId": "I9sl2Pf7TyI",
+          "videoFile": ""
+        },
+        {
+          "id": "adv-2",
+          "title": "Lesson 2 · Melodic Solo Phrasing & Bends (Hotel California)",
+          "duration": "2:23",
+          "isFreePreview": false,
+          "sourceType": "youtube",
+          "youtubeId": "7o8tcWCxgMw",
+          "videoFile": ""
+        },
+        {
+          "id": "adv-3",
+          "title": "Lesson 3 · Heavy Rock Articulation (Sadda Haq & Bohemian Rhapsody)",
+          "duration": "0:48",
+          "isFreePreview": false,
+          "sourceType": "youtube",
+          "youtubeId": "87_NdBWaeRM",
+          "videoFile": ""
+        }
+      ]
+    }
+  ],
+  "courseCodes": [],
+  "courseEnrollments": [],
+  "inquiries": []
+}

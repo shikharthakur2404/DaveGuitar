@@ -1,0 +1,1186 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT || 8787);
+const HOST = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+const ROOT_DIR = __dirname;
+const SEED_DATA_PATH = path.join(ROOT_DIR, 'data', 'siteData.json');
+const DATA_DIR = process.env.DATA_DIR || path.join(ROOT_DIR, 'data');
+const DATA_PATH = path.join(DATA_DIR, 'siteData.json');
+const SECRETS_PATH = path.join(DATA_DIR, 'secrets.json');
+const COURSE_VIDEOS_DIR = path.join(DATA_DIR, 'course_videos');
+
+function ensureDataDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(COURSE_VIDEOS_DIR)) {
+    fs.mkdirSync(COURSE_VIDEOS_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(DATA_PATH) && fs.existsSync(SEED_DATA_PATH)) {
+    fs.copyFileSync(SEED_DATA_PATH, DATA_PATH);
+  }
+}
+
+ensureDataDir();
+
+const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || '7070';
+const SESSION_SECRET =
+  process.env.ADMIN_SESSION_SECRET ||
+  crypto.createHash('sha256').update(`strings-duet-${ADMIN_PASSCODE}`).digest('hex');
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+
+const ALLOWED_THEMES = new Set(['amber-studio', 'warm-parchment', 'midnight-stage']);
+const ALLOWED_LAYOUTS = new Set([
+  'studio-split',
+  'teacher-first',
+  'booking-forward',
+  'editorial-grid',
+  'cinema-stage',
+  'minimal-dossier',
+  'acoustic-reversed',
+  'tricity-hub',
+  'compact-studio',
+]);
+const ALLOWED_FONTS = new Set(['editorial-serif', 'modern-clean', 'classic-mono']);
+const ALLOWED_SECTIONS = new Set(['listen', 'courses', 'classes', 'contact']);
+const ALLOWED_VIDEO_EXTS = {
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.m4v': 'video/mp4',
+};
+const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
+const ALLOWED_HEX_VARS = new Set([
+  '--bg',
+  '--bg-tint',
+  '--surface',
+  '--text',
+  '--text-muted',
+  '--accent',
+  '--accent-hover',
+  '--btn-on-accent',
+  '--tab-color',
+]);
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+const sseClients = new Set();
+
+function readStore() {
+  const raw = fs.readFileSync(DATA_PATH, 'utf8');
+  const data = JSON.parse(raw);
+  if (!data.aiQuota) {
+    data.aiQuota = { maxPrompts: 4, usedPrompts: 0, history: [] };
+  }
+  if (!data.aiDesign) {
+    data.aiDesign = { enabled: false, fontPairing: 'editorial-serif', customVars: {} };
+  }
+  if (!Array.isArray(data.courses)) {
+    data.courses = [];
+  }
+  if (!Array.isArray(data.courseCodes)) {
+    data.courseCodes = [];
+  }
+  if (!Array.isArray(data.courseEnrollments)) {
+    data.courseEnrollments = [];
+  }
+  return data;
+}
+
+function writeStore(nextData) {
+  const tmpPath = `${DATA_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(nextData, null, 2), 'utf8');
+  fs.renameSync(tmpPath, DATA_PATH);
+}
+
+function readSecrets() {
+  try {
+    if (!fs.existsSync(SECRETS_PATH)) return {};
+    return JSON.parse(fs.readFileSync(SECRETS_PATH, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function writeSecrets(nextSecrets) {
+  const tmpPath = `${SECRETS_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(nextSecrets, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpPath, SECRETS_PATH);
+}
+
+function getGeminiKey() {
+  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY.trim();
+  const secrets = readSecrets();
+  return String(secrets.geminiApiKey || '').trim();
+}
+
+function maskKey(key) {
+  if (!key) return '';
+  if (key.length <= 8) return '••••';
+  return `••••${key.slice(-4)}`;
+}
+
+function getGeminiKeyStatus() {
+  const key = getGeminiKey();
+  return {
+    configured: Boolean(key),
+    masked: maskKey(key),
+    fromEnv: Boolean(process.env.GEMINI_API_KEY),
+    model: GEMINI_MODEL,
+  };
+}
+
+function getRazorpayConfig() {
+  const secrets = readSecrets();
+  const keyId = String(process.env.RAZORPAY_KEY_ID || secrets.razorpayKeyId || '').trim();
+  const keySecret = String(process.env.RAZORPAY_KEY_SECRET || secrets.razorpayKeySecret || '').trim();
+  return {
+    keyId,
+    keySecret,
+    enabled: Boolean(keyId && keySecret),
+    fromEnv: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+  };
+}
+
+function getRazorpayStatus() {
+  const cfg = getRazorpayConfig();
+  return {
+    configured: cfg.enabled,
+    maskedKeyId: maskKey(cfg.keyId),
+    fromEnv: cfg.fromEnv,
+  };
+}
+
+function redactCourseForPublic(course) {
+  const isFreeCourse = Number(course.priceInr || 0) <= 0;
+  return {
+    ...course,
+    lessons: (course.lessons || []).map((lesson) => {
+      const unlocked = isFreeCourse || Boolean(lesson.isFreePreview);
+      if (unlocked) {
+        return { ...lesson, locked: false };
+      }
+      return {
+        id: lesson.id,
+        title: lesson.title,
+        duration: lesson.duration,
+        isFreePreview: false,
+        sourceType: lesson.sourceType,
+        locked: true,
+      };
+    }),
+  };
+}
+
+function toPublicSite(data) {
+  const { inquiries, aiQuota, courseCodes, courseEnrollments, courses, ...publicData } = data;
+  const rzp = getRazorpayConfig();
+  return {
+    ...publicData,
+    razorpayEnabled: rzp.enabled,
+    courses: (courses || []).map(redactCourseForPublic),
+  };
+}
+
+function signCourseToken(courseId, code, studentName, deviceId) {
+  const exp = Date.now() + 90 * 24 * 60 * 60 * 1000;
+  const body = Buffer.from(
+    JSON.stringify({ role: 'student', courseId, code, studentName, deviceId, exp })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verifyCourseToken(token, targetCourseId, activeCodes) {
+  if (!token) return null;
+  const parts = String(token).trim().split('.');
+  if (parts.length !== 2) return null;
+  const [body, sig] = parts;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (parsed.role !== 'student' || parsed.exp <= Date.now()) return null;
+    const matchesCourse = parsed.courseId === targetCourseId || parsed.courseId === 'all';
+    if (!matchesCourse) return null;
+    if (Array.isArray(activeCodes) && parsed.code) {
+      const codeEntry = activeCodes.find(
+        (c) => c.code.toUpperCase() === String(parsed.code).toUpperCase()
+      );
+      if (!codeEntry) return null;
+      if (Array.isArray(codeEntry.redemptions) && parsed.deviceId) {
+        if (!codeEntry.redemptions.includes(parsed.deviceId)) return null;
+      }
+      return {
+        code: codeEntry.code,
+        studentName: codeEntry.studentName || parsed.studentName || 'Student',
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function streamProtectedVideo(req, res, filePath) {
+  if (!fs.existsSync(filePath)) {
+    res.writeHead(404);
+    res.end('Video not found');
+    return;
+  }
+  const stat = fs.statSync(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = ALLOWED_VIDEO_EXTS[ext] || 'video/mp4';
+  const range = req.headers.range;
+
+  if (range) {
+    const match = range.match(/bytes=(\d+)-(\d*)/);
+    if (!match) {
+      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+      res.end();
+      return;
+    }
+    const start = Number(match[1]);
+    const end = match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+    if (start >= stat.size || start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+      res.end();
+      return;
+    }
+    res.writeHead(206, {
+      'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': end - start + 1,
+      'Content-Type': contentType,
+      'Cache-Control': 'no-store',
+    });
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+    return;
+  }
+
+  res.writeHead(200, {
+    'Content-Length': stat.size,
+    'Content-Type': contentType,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'no-store',
+  });
+  fs.createReadStream(filePath).pipe(res);
+}
+
+function unlinkOrphanedVideos(beforeCourses, afterCourses) {
+  const stillUsed = new Set();
+  (afterCourses || []).forEach((c) =>
+    (c.lessons || []).forEach((l) => {
+      if (l.videoFile) stillUsed.add(path.basename(l.videoFile));
+    })
+  );
+  (beforeCourses || []).forEach((c) =>
+    (c.lessons || []).forEach((l) => {
+      if (l.videoFile) {
+        const base = path.basename(l.videoFile);
+        if (!stillUsed.has(base)) {
+          const target = path.join(COURSE_VIDEOS_DIR, base);
+          if (fs.existsSync(target)) {
+            try {
+              fs.unlinkSync(target);
+            } catch {
+              // ignore cleanup errors
+            }
+          }
+        }
+      }
+    })
+  );
+}
+
+function broadcastUpdate(publicData) {
+  const payload = `event: site-update\ndata: ${JSON.stringify(publicData)}\n\n`;
+  for (const res of sseClients) {
+    try {
+      res.write(payload);
+    } catch {
+      sseClients.delete(res);
+    }
+  }
+}
+
+function signToken() {
+  const exp = Date.now() + SESSION_TTL_MS;
+  const body = Buffer.from(JSON.stringify({ role: 'admin', exp })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verifyToken(authHeader) {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [body, sig] = parts;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    return parsed.role === 'admin' && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 1024 * 1024) {
+        reject(new Error('Payload too large'));
+      }
+    });
+    req.on('end', () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, data) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(JSON.stringify(data));
+}
+
+function sanitizeAiDesignOutput(rawObj, fallbackSite) {
+  const theme = ALLOWED_THEMES.has(rawObj.theme) ? rawObj.theme : fallbackSite.theme;
+  const layout = ALLOWED_LAYOUTS.has(rawObj.layout) ? rawObj.layout : fallbackSite.layout;
+  const fontPairing = ALLOWED_FONTS.has(rawObj.fontPairing)
+    ? rawObj.fontPairing
+    : 'editorial-serif';
+
+  let sectionOrder = fallbackSite.sectionOrder || ['listen', 'classes', 'contact'];
+  if (Array.isArray(rawObj.sectionOrder)) {
+    const unique = [...new Set(rawObj.sectionOrder.filter((k) => ALLOWED_SECTIONS.has(k)))];
+    if (unique.length === 3) sectionOrder = unique;
+  }
+
+  const customVars = {};
+  if (rawObj.customVars && typeof rawObj.customVars === 'object') {
+    for (const [key, val] of Object.entries(rawObj.customVars)) {
+      if (ALLOWED_HEX_VARS.has(key) && typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim())) {
+        customVars[key] = val.trim();
+      }
+      if (key === '--radius' && typeof val === 'string') {
+        const px = parseInt(val, 10);
+        if (!Number.isNaN(px) && px >= 4 && px <= 24) {
+          customVars['--radius'] = `${px}px`;
+        }
+      }
+    }
+  }
+
+  const profilePatch = {};
+  if (rawObj.profilePatch && typeof rawObj.profilePatch === 'object') {
+    if (typeof rawObj.profilePatch.headline === 'string' && rawObj.profilePatch.headline.trim()) {
+      profilePatch.headline = rawObj.profilePatch.headline.trim().slice(0, 120);
+    }
+    if (typeof rawObj.profilePatch.eyebrow === 'string' && rawObj.profilePatch.eyebrow.trim()) {
+      profilePatch.eyebrow = rawObj.profilePatch.eyebrow.trim().slice(0, 90);
+    }
+    if (typeof rawObj.profilePatch.tricityNote === 'string' && rawObj.profilePatch.tricityNote.trim()) {
+      profilePatch.tricityNote = rawObj.profilePatch.tricityNote.trim().slice(0, 160);
+    }
+  }
+
+  const summary =
+    typeof rawObj.summary === 'string' && rawObj.summary.trim()
+      ? rawObj.summary.trim().slice(0, 160)
+      : `Applied ${theme} palette with ${layout} layout.`;
+
+  return {
+    summary,
+    theme,
+    layout,
+    sectionOrder,
+    fontPairing,
+    customVars,
+    profilePatch,
+  };
+}
+
+async function callGeminiDesignApi(apiKey, promptText, currentSite) {
+  const systemInstruction = [
+    'You are a senior UI/UX web designer redesigning the official website for Sh. Davinder Singh (Future Guitarist / @Futureguitarist), a Guitar Teacher at Pracheen Kala Kendra in Sector 70, Mohali (Chandigarh Tricity).',
+    'Return ONLY a single valid JSON object matching this exact schema:',
+    '{',
+    '  "summary": "1 concise sentence describing the visual/layout redesign",',
+    '  "theme": "amber-studio" | "warm-parchment" | "midnight-stage",',
+    '  "layout": "studio-split" | "teacher-first" | "booking-forward" | "editorial-grid" | "cinema-stage" | "minimal-dossier" | "acoustic-reversed" | "tricity-hub" | "compact-studio",',
+    '  "sectionOrder": permutation of ["listen", "classes", "contact"],',
+    '  "fontPairing": "editorial-serif" | "modern-clean" | "classic-mono",',
+    '  "customVars": {',
+    '    "--bg": "#RRGGBB",',
+    '    "--bg-tint": "#RRGGBB",',
+    '    "--surface": "#RRGGBB",',
+    '    "--text": "#RRGGBB",',
+    '    "--text-muted": "#RRGGBB",',
+    '    "--accent": "#RRGGBB",',
+    '    "--accent-hover": "#RRGGBB",',
+    '    "--btn-on-accent": "#RRGGBB",',
+    '    "--tab-color": "#RRGGBB",',
+    '    "--radius": "12px"',
+    '  },',
+    '  "profilePatch": { "headline": "optional short hero headline", "eyebrow": "optional short eyebrow" }',
+    '}',
+    'Ensure WCAG AA text contrast between --text/--bg and --btn-on-accent/--accent. Keep copy tasteful and uncluttered.',
+  ].join('\n');
+
+  const userPayload = `Current theme: ${currentSite.theme}, current layout: ${currentSite.layout}, current headline: "${currentSite.profile?.headline || ''}".\nOwner prompt: ${promptText}`;
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [{ role: 'user', parts: [{ text: userPayload }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.7,
+      },
+    }),
+  });
+
+  const json = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const apiErr = json?.error?.message || `Gemini API returned HTTP ${resp.status}`;
+    throw new Error(apiErr);
+  }
+
+  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) {
+    throw new Error('Gemini returned an empty response.');
+  }
+
+  const cleanJson = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+  return JSON.parse(cleanJson);
+}
+
+function serveStatic(reqPath, res) {
+  const cleanPath = reqPath === '/' ? '/index.html' : reqPath;
+  const resolved = path.resolve(ROOT_DIR, `.${cleanPath}`);
+  if (
+    !resolved.startsWith(ROOT_DIR) ||
+    resolved === SECRETS_PATH ||
+    resolved.startsWith(COURSE_VIDEOS_DIR)
+  ) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
+  fs.readFile(resolved, (err, content) => {
+    if (err) {
+      res.writeHead(404);
+      res.end('Not Found');
+      return;
+    }
+    const ext = path.extname(resolved).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(content);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+
+  try {
+    if (req.method === 'GET' && pathname === '/api/health') {
+      return sendJson(res, 200, { ok: true, mode: 'node-json-sse', model: GEMINI_MODEL });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/site') {
+      return sendJson(res, 200, toPublicSite(readStore()));
+    }
+
+    if (req.method === 'GET' && pathname === '/api/live-stream') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+      res.write('event: connected\ndata: {"ok":true}\n\n');
+      sseClients.add(res);
+      req.on('close', () => sseClients.delete(res));
+      return;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/auth') {
+      const body = await readJsonBody(req);
+      if (String(body.passcode || '') !== ADMIN_PASSCODE) {
+        return sendJson(res, 401, { error: 'Invalid passcode' });
+      }
+      return sendJson(res, 200, { token: signToken() });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/admin/site') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const store = readStore();
+      return sendJson(res, 200, {
+        ...store,
+        geminiKeyStatus: getGeminiKeyStatus(),
+        razorpayStatus: getRazorpayStatus(),
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/razorpay-keys') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      const keyId = String(body.keyId || '').trim();
+      const keySecret = String(body.keySecret || '').trim();
+      const secrets = readSecrets();
+      if (keyId && keySecret) {
+        secrets.razorpayKeyId = keyId;
+        secrets.razorpayKeySecret = keySecret;
+      } else {
+        delete secrets.razorpayKeyId;
+        delete secrets.razorpayKeySecret;
+      }
+      writeSecrets(secrets);
+      broadcastUpdate(toPublicSite(readStore()));
+      return sendJson(res, 200, { ok: true, razorpayStatus: getRazorpayStatus() });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/gemini-key') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      const nextKey = String(body.apiKey || '').trim();
+      const secrets = readSecrets();
+      if (nextKey) {
+        secrets.geminiApiKey = nextKey;
+      } else {
+        delete secrets.geminiApiKey;
+      }
+      writeSecrets(secrets);
+      return sendJson(res, 200, { ok: true, geminiKeyStatus: getGeminiKeyStatus() });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/ai/design') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      const promptText = String(body.prompt || '').trim();
+      if (!promptText) {
+        return sendJson(res, 400, { error: 'Please describe the design change you want.' });
+      }
+
+      const current = readStore();
+      const quota = current.aiQuota || { maxPrompts: 4, usedPrompts: 0, history: [] };
+      if (quota.usedPrompts >= quota.maxPrompts) {
+        return sendJson(res, 403, {
+          error: `All ${quota.maxPrompts} AI design prompts have been used. You can still restore any saved AI design below.`,
+          aiQuota: quota,
+        });
+      }
+
+      const apiKey = getGeminiKey();
+      if (!apiKey) {
+        return sendJson(res, 400, {
+          error: 'No Gemini API key configured. Save your Gemini API key above first.',
+        });
+      }
+
+      const rawDesign = await callGeminiDesignApi(apiKey, promptText, current);
+      const sanitized = sanitizeAiDesignOutput(rawDesign, current);
+
+      const snapshot = {
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        prompt: promptText.slice(0, 280),
+        summary: sanitized.summary,
+        theme: sanitized.theme,
+        layout: sanitized.layout,
+        sectionOrder: sanitized.sectionOrder,
+        fontPairing: sanitized.fontPairing,
+        customVars: sanitized.customVars,
+        profilePatch: sanitized.profilePatch,
+      };
+
+      const updated = {
+        ...current,
+        theme: sanitized.theme,
+        layout: sanitized.layout,
+        sectionOrder: sanitized.sectionOrder,
+        aiDesign: {
+          enabled: true,
+          fontPairing: sanitized.fontPairing,
+          customVars: sanitized.customVars,
+        },
+        profile: {
+          ...(current.profile || {}),
+          ...sanitized.profilePatch,
+        },
+        aiQuota: {
+          maxPrompts: quota.maxPrompts,
+          usedPrompts: quota.usedPrompts + 1,
+          history: [snapshot, ...(quota.history || [])].slice(0, 4),
+        },
+      };
+
+      writeStore(updated);
+      broadcastUpdate(toPublicSite(updated));
+      return sendJson(res, 200, {
+        ok: true,
+        site: { ...updated, geminiKeyStatus: getGeminiKeyStatus() },
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/ai/restore') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      const current = readStore();
+
+      let updated;
+      if (body.reset) {
+        updated = {
+          ...current,
+          aiDesign: { enabled: false, fontPairing: 'editorial-serif', customVars: {} },
+        };
+      } else {
+        const snap = (current.aiQuota?.history || []).find((h) => h.id === body.historyId);
+        if (!snap) {
+          return sendJson(res, 404, { error: 'Snapshot not found' });
+        }
+        updated = {
+          ...current,
+          theme: snap.theme,
+          layout: snap.layout,
+          sectionOrder: snap.sectionOrder,
+          aiDesign: {
+            enabled: true,
+            fontPairing: snap.fontPairing,
+            customVars: snap.customVars,
+          },
+          profile: {
+            ...(current.profile || {}),
+            ...(snap.profilePatch || {}),
+          },
+        };
+      }
+
+      writeStore(updated);
+      broadcastUpdate(toPublicSite(updated));
+      return sendJson(res, 200, {
+        ok: true,
+        site: { ...updated, geminiKeyStatus: getGeminiKeyStatus() },
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/site') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const patch = await readJsonBody(req);
+      const current = readStore();
+      const { aiQuota, inquiries, geminiKeyStatus, courseCodes, courseEnrollments, ...safePatch } = patch;
+      const updated = {
+        ...current,
+        ...safePatch,
+        inquiries: current.inquiries || [],
+        aiQuota: current.aiQuota || { maxPrompts: 4, usedPrompts: 0, history: [] },
+        courseCodes: current.courseCodes || [],
+        courseEnrollments: current.courseEnrollments || [],
+      };
+      writeStore(updated);
+      const pub = toPublicSite(updated);
+      broadcastUpdate(pub);
+      return sendJson(res, 200, pub);
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/upload-video') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const rawName = String(req.headers['x-filename'] || 'lesson.mp4');
+      const ext = path.extname(rawName).toLowerCase();
+      if (!ALLOWED_VIDEO_EXTS[ext]) {
+        return sendJson(res, 400, { error: 'Unsupported format. Upload MP4, WebM, MOV, or M4V.' });
+      }
+      const contentLen = Number(req.headers['content-length'] || 0);
+      if (contentLen > MAX_VIDEO_BYTES) {
+        return sendJson(res, 413, { error: 'Video exceeds 250 MB upload limit.' });
+      }
+
+      const fileName = `${crypto.randomUUID()}${ext}`;
+      const destPath = path.join(COURSE_VIDEOS_DIR, fileName);
+      let written = 0;
+      let aborted = false;
+
+      await new Promise((resolve, reject) => {
+        const ws = fs.createWriteStream(destPath);
+        req.on('data', (chunk) => {
+          written += chunk.length;
+          if (written > MAX_VIDEO_BYTES && !aborted) {
+            aborted = true;
+            ws.destroy();
+            fs.unlink(destPath, () => {});
+            reject(new Error('Video exceeds 250 MB upload limit.'));
+          }
+        });
+        req.on('error', (err) => {
+          ws.destroy();
+          fs.unlink(destPath, () => {});
+          reject(err);
+        });
+        ws.on('finish', () => {
+          if (!aborted) resolve();
+        });
+        ws.on('error', reject);
+        req.pipe(ws);
+      });
+
+      if (written === 0) {
+        fs.unlink(destPath, () => {});
+        return sendJson(res, 400, { error: 'Empty video file.' });
+      }
+      return sendJson(res, 201, { ok: true, videoFile: fileName, bytes: written });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/courses/save') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      if (!Array.isArray(body.courses)) {
+        return sendJson(res, 400, { error: 'courses array required' });
+      }
+      const current = readStore();
+      unlinkOrphanedVideos(current.courses, body.courses);
+      const updated = { ...current, courses: body.courses };
+      writeStore(updated);
+      broadcastUpdate(toPublicSite(updated));
+      return sendJson(res, 200, {
+        ok: true,
+        site: { ...updated, geminiKeyStatus: getGeminiKeyStatus() },
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/course-code') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      const courseId = String(body.courseId || '').trim();
+      const studentName = String(body.studentName || 'Student').trim().slice(0, 80);
+      const enrollmentId = String(body.enrollmentId || '').trim();
+      if (!courseId) {
+        return sendJson(res, 400, { error: 'courseId required' });
+      }
+
+      const current = readStore();
+      const code = `DAV-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      const newCode = {
+        code,
+        courseId,
+        studentName,
+        maxDevices: 2,
+        redemptions: [],
+        createdAt: new Date().toISOString(),
+      };
+      current.courseCodes = [newCode, ...(current.courseCodes || [])].slice(0, 200);
+
+      if (enrollmentId) {
+        current.courseEnrollments = (current.courseEnrollments || []).map((enr) =>
+          enr.id === enrollmentId ? { ...enr, status: 'approved', accessCode: code } : enr
+        );
+      }
+
+      writeStore(current);
+      return sendJson(res, 201, {
+        ok: true,
+        codeEntry: newCode,
+        courseCodes: current.courseCodes,
+        courseEnrollments: current.courseEnrollments,
+      });
+    }
+
+    if (req.method === 'DELETE' && pathname.startsWith('/api/admin/course-code/')) {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const code = decodeURIComponent(pathname.slice('/api/admin/course-code/'.length));
+      const current = readStore();
+      current.courseCodes = (current.courseCodes || []).filter((c) => c.code !== code);
+      writeStore(current);
+      return sendJson(res, 200, { ok: true, courseCodes: current.courseCodes });
+    }
+
+    if (req.method === 'DELETE' && pathname.startsWith('/api/admin/course-enrollment/')) {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const id = decodeURIComponent(pathname.slice('/api/admin/course-enrollment/'.length));
+      const current = readStore();
+      current.courseEnrollments = (current.courseEnrollments || []).filter((e) => e.id !== id);
+      writeStore(current);
+      return sendJson(res, 200, { ok: true, courseEnrollments: current.courseEnrollments });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/courses/enroll') {
+      const body = await readJsonBody(req);
+      const courseId = String(body.courseId || '').trim();
+      const name = String(body.name || '').trim().slice(0, 120);
+      const contact = String(body.contact || '').trim().slice(0, 120);
+      const paymentMethod = String(body.paymentMethod || 'UPI / Razorpay').slice(0, 60);
+      if (!courseId || !name || !contact) {
+        return sendJson(res, 400, { error: 'Course, name, and phone/email are required.' });
+      }
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      if (!course) {
+        return sendJson(res, 404, { error: 'Course not found' });
+      }
+      const entry = {
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        courseId,
+        courseTitle: course.title,
+        priceInr: Number(course.priceInr || 0),
+        name,
+        contact,
+        paymentMethod,
+        status: 'pending',
+        accessCode: '',
+      };
+      current.courseEnrollments = [entry, ...(current.courseEnrollments || [])].slice(0, 200);
+      writeStore(current);
+      return sendJson(res, 201, { ok: true, enrollment: entry });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/courses/order') {
+      const body = await readJsonBody(req);
+      const courseId = String(body.courseId || '').trim();
+      const name = String(body.name || '').trim().slice(0, 120);
+      const contact = String(body.contact || '').trim().slice(0, 120);
+      if (!courseId || !name || !contact) {
+        return sendJson(res, 400, { error: 'Course, name, and phone/email are required.' });
+      }
+      const rzp = getRazorpayConfig();
+      if (!rzp.enabled) {
+        return sendJson(res, 400, { error: 'Razorpay checkout is not configured yet.' });
+      }
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      if (!course || Number(course.priceInr || 0) <= 0) {
+        return sendJson(res, 400, { error: 'Paid course not found.' });
+      }
+
+      const amountPaise = Math.round(Number(course.priceInr) * 100);
+      const authHeader = `Basic ${Buffer.from(`${rzp.keyId}:${rzp.keySecret}`).toString('base64')}`;
+      const orderResp = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+        body: JSON.stringify({
+          amount: amountPaise,
+          currency: 'INR',
+          receipt: `sd_${courseId}_${Date.now()}`.slice(0, 40),
+          notes: { courseId, studentName: name, studentContact: contact },
+        }),
+      });
+      const orderJson = await orderResp.json().catch(() => ({}));
+      if (!orderResp.ok || !orderJson.id) {
+        return sendJson(res, 502, {
+          error: orderJson?.error?.description || 'Failed to create Razorpay order.',
+        });
+      }
+
+      return sendJson(res, 201, {
+        ok: true,
+        keyId: rzp.keyId,
+        orderId: orderJson.id,
+        amountPaise,
+        currency: 'INR',
+        courseTitle: course.title,
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/courses/verify') {
+      const body = await readJsonBody(req);
+      const courseId = String(body.courseId || '').trim();
+      const orderId = String(body.razorpay_order_id || '').trim();
+      const paymentId = String(body.razorpay_payment_id || '').trim();
+      const signature = String(body.razorpay_signature || '').trim();
+      const name = String(body.name || 'Student').trim().slice(0, 120);
+      const contact = String(body.contact || '').trim().slice(0, 120);
+      const deviceId = String(body.deviceId || '').trim().slice(0, 64) || crypto.randomUUID();
+
+      const rzp = getRazorpayConfig();
+      if (!rzp.enabled || !orderId || !paymentId || !signature || !courseId) {
+        return sendJson(res, 400, { error: 'Invalid payment verification payload.' });
+      }
+
+      const expectedSig = crypto
+        .createHmac('sha256', rzp.keySecret)
+        .update(`${orderId}|${paymentId}`)
+        .digest('hex');
+      const a = Buffer.from(signature, 'utf8');
+      const b = Buffer.from(expectedSig, 'utf8');
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return sendJson(res, 403, { error: 'Payment signature verification failed.' });
+      }
+
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      if (!course) {
+        return sendJson(res, 404, { error: 'Course not found.' });
+      }
+
+      const code = `DAV-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      const newCode = {
+        code,
+        courseId,
+        studentName: name,
+        maxDevices: 2,
+        redemptions: [deviceId],
+        createdAt: new Date().toISOString(),
+      };
+      current.courseCodes = [newCode, ...(current.courseCodes || [])].slice(0, 200);
+
+      const paidEntry = {
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        courseId,
+        courseTitle: course.title,
+        priceInr: Number(course.priceInr || 0),
+        name,
+        contact,
+        paymentMethod: `Razorpay (${paymentId})`,
+        status: 'paid',
+        accessCode: code,
+      };
+      current.courseEnrollments = [paidEntry, ...(current.courseEnrollments || [])].slice(0, 200);
+      writeStore(current);
+
+      const token = signCourseToken(courseId, code, name, deviceId);
+      return sendJson(res, 200, {
+        ok: true,
+        accessCode: code,
+        courseToken: token,
+        deviceId,
+        studentLabel: `${name} · ${code}`,
+        course: {
+          ...course,
+          lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
+        },
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/courses/redeem') {
+      const body = await readJsonBody(req);
+      const courseId = String(body.courseId || '').trim();
+      const code = String(body.code || '').trim().toUpperCase();
+      const deviceId = String(body.deviceId || '').trim().slice(0, 64) || crypto.randomUUID();
+      if (!courseId || !code) {
+        return sendJson(res, 400, { error: 'Enter your access code.' });
+      }
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      if (!course) {
+        return sendJson(res, 404, { error: 'Course not found' });
+      }
+      const match = (current.courseCodes || []).find(
+        (c) => c.code.toUpperCase() === code && (c.courseId === courseId || c.courseId === 'all')
+      );
+      if (!match) {
+        return sendJson(res, 403, { error: 'Invalid access code for this course.' });
+      }
+
+      const maxDevices = Number(match.maxDevices || 2);
+      const redemptions = Array.isArray(match.redemptions) ? match.redemptions : [];
+      if (!redemptions.includes(deviceId)) {
+        if (redemptions.length >= maxDevices) {
+          return sendJson(res, 403, {
+            error: `This code reached its ${maxDevices}-device limit (to prevent sharing). Ask Davinder for a fresh code.`,
+          });
+        }
+        match.redemptions = [...redemptions, deviceId];
+        writeStore(current);
+      }
+
+      const token = signCourseToken(courseId, match.code, match.studentName || 'Student', deviceId);
+      return sendJson(res, 200, {
+        ok: true,
+        courseToken: token,
+        deviceId,
+        studentLabel: `${match.studentName || 'Student'} · ${match.code}`,
+        course: {
+          ...course,
+          lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
+        },
+      });
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/api/courses/stream/')) {
+      const rest = pathname.slice('/api/courses/stream/'.length).split('/');
+      const [courseId, lessonId] = rest;
+      if (!courseId || !lessonId) {
+        return sendJson(res, 400, { error: 'Invalid stream URL' });
+      }
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      const lesson = course ? (course.lessons || []).find((l) => l.id === lessonId) : null;
+      if (!course || !lesson || !lesson.videoFile) {
+        return sendJson(res, 404, { error: 'Lesson video not found' });
+      }
+      const token = url.searchParams.get('token') || '';
+      const isAllowed =
+        Number(course.priceInr || 0) <= 0 ||
+        Boolean(lesson.isFreePreview) ||
+        verifyToken(req.headers.authorization) ||
+        Boolean(verifyCourseToken(token, courseId, current.courseCodes));
+      if (!isAllowed) {
+        return sendJson(res, 403, { error: 'Purchase or unlock this course to watch.' });
+      }
+      const safeFile = path.basename(lesson.videoFile);
+      return streamProtectedVideo(req, res, path.join(COURSE_VIDEOS_DIR, safeFile));
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/api/courses/')) {
+      const courseId = decodeURIComponent(pathname.slice('/api/courses/'.length));
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      if (!course) {
+        return sendJson(res, 404, { error: 'Course not found' });
+      }
+      const token = req.headers['x-course-token'] || url.searchParams.get('token') || '';
+      const verifiedStudent = verifyCourseToken(token, courseId, current.courseCodes);
+      const isAllowed =
+        Number(course.priceInr || 0) <= 0 ||
+        verifyToken(req.headers.authorization) ||
+        Boolean(verifiedStudent);
+      if (!isAllowed) {
+        return sendJson(res, 200, { unlocked: false, course: redactCourseForPublic(course) });
+      }
+      return sendJson(res, 200, {
+        unlocked: true,
+        studentLabel: verifiedStudent ? `${verifiedStudent.studentName} · ${verifiedStudent.code}` : '',
+        course: {
+          ...course,
+          lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
+        },
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/inquiries') {
+      const body = await readJsonBody(req);
+      if (!body.name || !body.contact) {
+        return sendJson(res, 400, { error: 'Name and contact required' });
+      }
+      const current = readStore();
+      const entry = {
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        sessionType: String(body.sessionType || ''),
+        dayLabel: String(body.dayLabel || ''),
+        slotLabel: String(body.slotLabel || ''),
+        duration: Number(body.duration || 30),
+        level: String(body.level || ''),
+        name: String(body.name).slice(0, 120),
+        contact: String(body.contact).slice(0, 120),
+        note: String(body.note || '').slice(0, 500),
+      };
+      current.inquiries = [entry, ...(current.inquiries || [])].slice(0, 200);
+      writeStore(current);
+      return sendJson(res, 201, { ok: true, inquiry: entry });
+    }
+
+    if (req.method === 'DELETE' && pathname.startsWith('/api/inquiries/')) {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const id = pathname.slice('/api/inquiries/'.length);
+      const current = readStore();
+      current.inquiries = (current.inquiries || []).filter((item) => item.id !== id);
+      writeStore(current);
+      return sendJson(res, 200, { ok: true, inquiries: current.inquiries });
+    }
+
+    if (req.method === 'GET' && pathname === '/robots.txt') {
+      const host = req.headers.host || '127.0.0.1:8787';
+      const proto = req.headers['x-forwarded-proto'] || 'http';
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end(`User-agent: *\nAllow: /\nDisallow: /api/admin/\nSitemap: ${proto}://${host}/sitemap.xml\n`);
+    }
+
+    if (req.method === 'GET' && pathname === '/sitemap.xml') {
+      const host = req.headers.host || '127.0.0.1:8787';
+      const proto = req.headers['x-forwarded-proto'] || 'http';
+      const base = `${proto}://${host}`;
+      const xml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        `  <url><loc>${base}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>`,
+        `  <url><loc>${base}/#courses</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>`,
+        `  <url><loc>${base}/#classes</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>`,
+        `  <url><loc>${base}/#contact</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
+        '</urlset>',
+      ].join('\n');
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+      return res.end(xml);
+    }
+
+    if (req.method === 'GET') {
+      return serveStatic(pathname, res);
+    }
+
+    res.writeHead(405);
+    res.end('Method Not Allowed');
+  } catch (err) {
+    sendJson(res, 500, { error: err.message || 'Server error' });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Future Guitarist studio server running at http://${HOST}:${PORT}`);
+});

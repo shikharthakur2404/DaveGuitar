@@ -1,0 +1,4 @@
+data/secrets.json
+data/course_videos/
+.DS_Store
+node_modules/
