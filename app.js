@@ -218,11 +218,6 @@ const inboxCount = document.getElementById('inboxCount');
 
 // AI Studio DOM
 const aiQuotaBadge = document.getElementById('aiQuotaBadge');
-const geminiKeyStatusBadge = document.getElementById('geminiKeyStatusBadge');
-const geminiKeyForm = document.getElementById('geminiKeyForm');
-const geminiKeyInput = document.getElementById('geminiKeyInput');
-const clearGeminiKeyBtn = document.getElementById('clearGeminiKeyBtn');
-const geminiKeyMsg = document.getElementById('geminiKeyMsg');
 const quotaPips = document.getElementById('quotaPips');
 const aiPromptSuggestions = document.getElementById('aiPromptSuggestions');
 const aiDesignForm = document.getElementById('aiDesignForm');
@@ -1530,11 +1525,6 @@ function renderAdminInbox() {
 }
 
 function renderAdminAiStudio() {
-  const keyStatus = adminFullData?.geminiKeyStatus || { configured: false, masked: '' };
-  geminiKeyStatusBadge.textContent = keyStatus.configured
-    ? `Configured ${keyStatus.masked || ''}`
-    : 'Not configured';
-
   const quota = adminFullData?.aiQuota || { maxPrompts: 4, usedPrompts: 0, history: [] };
   const remaining = Math.max(0, (quota.maxPrompts || 4) - (quota.usedPrompts || 0));
   aiQuotaBadge.textContent = `${remaining}/${quota.maxPrompts || 4}`;
@@ -1794,59 +1784,6 @@ themePicker.addEventListener('click', (event) => {
     theme: btn.getAttribute('data-theme-choice'),
     aiDesign: { ...(siteState.aiDesign || {}), enabled: false, customVars: {} },
   });
-});
-
-geminiKeyForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const apiKey = geminiKeyInput.value.trim();
-  if (!apiKey) {
-    geminiKeyMsg.textContent = 'Paste a Gemini API key first.';
-    return;
-  }
-  if (!serverOnline || !getToken()) {
-    geminiKeyMsg.textContent = 'Start the Node server (node server.js) to store API keys securely.';
-    return;
-  }
-  geminiKeyMsg.textContent = 'Saving key...';
-  try {
-    const res = await fetch('/api/admin/gemini-key', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${getToken()}`,
-      },
-      body: JSON.stringify({ apiKey }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      geminiKeyMsg.textContent = data.error || 'Could not save key.';
-      return;
-    }
-    adminFullData.geminiKeyStatus = data.geminiKeyStatus;
-    geminiKeyInput.value = '';
-    geminiKeyMsg.textContent = `Key saved (${data.geminiKeyStatus.masked}).`;
-    renderAdminAiStudio();
-  } catch (err) {
-    geminiKeyMsg.textContent = err.message || 'Error saving key.';
-  }
-});
-
-clearGeminiKeyBtn.addEventListener('click', async () => {
-  if (!serverOnline || !getToken()) return;
-  const res = await fetch('/api/admin/gemini-key', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${getToken()}`,
-    },
-    body: JSON.stringify({ apiKey: '' }),
-  });
-  const data = await res.json();
-  if (res.ok) {
-    adminFullData.geminiKeyStatus = data.geminiKeyStatus;
-    geminiKeyMsg.textContent = 'Key cleared from server.';
-    renderAdminAiStudio();
-  }
 });
 
 aiPromptSuggestions.addEventListener('click', (event) => {
