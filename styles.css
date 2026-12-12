@@ -2173,3 +2173,217 @@ h2 {
     padding: 1.15rem;
   }
 }
+
+/* ==========================================
+   STUDIO MOTION & TACTILE ANIMATIONS
+   ========================================== */
+@keyframes studioFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroVisualIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes softSwap {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.975) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes eqBounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Staged Hero Entrance */
+.hero-copy .eyebrow {
+  animation: studioFadeUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy h1 {
+  animation: studioFadeUp 580ms 70ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy .lead {
+  animation: studioFadeUp 580ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy .tricity-pill {
+  animation: studioFadeUp 580ms 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy .hero-actions {
+  animation: studioFadeUp 580ms 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-visual {
+  animation: heroVisualIn 680ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.hero-visual img,
+.classes-photo img {
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-visual:hover img,
+.classes-photo:hover img {
+  transform: scale(1.028);
+}
+
+/* Scroll Reveals */
+.reveal-el {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-el.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Musical Equalizer Bars for Active Track */
+.track-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  min-width: 0;
+}
+
+.track-title-wrap .track-title {
+  flex: 1;
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.eq-bars span {
+  display: block;
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: eqBounce 850ms ease-in-out infinite;
+}
+
+.eq-bars span:nth-child(2) {
+  animation-delay: -280ms;
+}
+
+.eq-bars span:nth-child(3) {
+  animation-delay: -520ms;
+}
+
+/* Tactile Micro-Interactions */
+.poster-btn .poster-play {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.poster-btn:hover .poster-play {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.course-card {
+  transition: border-color var(--ease), transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease;
+}
+
+.course-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 42px -24px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.track-row,
+.filter-btn,
+.type-pill,
+.day-pill,
+.slot-pill,
+.level-pill {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.track-row:active,
+.filter-btn:active,
+.type-pill:active,
+.day-pill:active,
+.slot-pill:active,
+.btn:active {
+  transform: scale(0.97);
+}
+
+.path-result.is-swapping {
+  animation: softSwap 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.course-modal:not([hidden]) .course-dialog,
+.booking-done:not([hidden]) {
+  animation: modalPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-copy *,
+  .hero-visual,
+  .reveal-el,
+  .eq-bars span,
+  .course-modal:not([hidden]) .course-dialog,
+  .booking-done:not([hidden]),
+  .path-result.is-swapping {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

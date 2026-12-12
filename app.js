@@ -471,12 +471,16 @@ function renderPlaylist() {
 
   playlist.innerHTML = itemsToShow
     .map((video) => {
-      const active = video.id === activeId ? ' is-active' : '';
+      const isActive = video.id === activeId;
+      const active = isActive ? ' is-active' : '';
+      const eq = isActive
+        ? '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>'
+        : '';
       return `
         <button type="button" class="track-row${active}" data-id="${video.id}">
           <img src="${thumbUrl(video.id)}" alt="" class="track-thumb" loading="lazy" />
           <span class="track-info">
-            <span class="track-title">${video.title}</span>
+            <span class="track-title-wrap">${eq}<span class="track-title">${video.title}</span></span>
             <span class="track-meta">${(video.categories || []).join(' · ')} · ${video.duration || ''}</span>
           </span>
         </button>
@@ -507,6 +511,7 @@ function renderClasses() {
     `
     )
     .join('');
+  observeReveals();
 }
 
 /* ---------- IST Availability & Slot Engine ---------- */
@@ -809,6 +814,7 @@ function renderCourses() {
   coursesGrid.querySelectorAll('[data-open-course]').forEach((btn) => {
     btn.addEventListener('click', () => openCourseModal(btn.getAttribute('data-open-course')));
   });
+  observeReveals();
 }
 
 async function openCourseModal(courseId) {
@@ -2424,6 +2430,12 @@ if (pathPills && pathResultText && pathActionBtn) {
     pathPills.querySelectorAll('[data-path]').forEach((b) => b.classList.toggle('active', b === btn));
     pathResultText.innerHTML = PATH_RECOMMENDATIONS[key].html;
     pathActionBtn.textContent = PATH_RECOMMENDATIONS[key].btnLabel;
+    const resultRow = document.getElementById('pathResult');
+    if (resultRow) {
+      resultRow.classList.remove('is-swapping');
+      void resultRow.offsetWidth;
+      resultRow.classList.add('is-swapping');
+    }
   });
 
   pathActionBtn.addEventListener('click', () => {
@@ -2542,10 +2554,49 @@ mobileDrawer.querySelectorAll('a').forEach((a) => {
   });
 });
 
+// Scroll Reveal Observer
+let revealObserver = null;
+function observeReveals() {
+  const targets = document.querySelectorAll(
+    '#sectionsMount .section-header, #sectionsMount .path-finder, #sectionsMount .course-card, #sectionsMount .exp-item, #sectionsMount .scheduler-card, #sectionsMount .classes-photo'
+  );
+  if (!targets.length) return;
+
+  if (!('IntersectionObserver' in window)) {
+    targets.forEach((el) => el.classList.add('is-visible'));
+    return;
+  }
+
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+    );
+  }
+
+  targets.forEach((el, idx) => {
+    if (!el.classList.contains('reveal-el')) {
+      el.classList.add('reveal-el');
+      el.style.setProperty('--reveal-delay', `${(idx % 4) * 55}ms`);
+    }
+    if (!el.classList.contains('is-visible')) {
+      revealObserver.observe(el);
+    }
+  });
+}
+
 // Boot
 (async function init() {
   await fetchPublicSite();
   renderPublicSite();
+  observeReveals();
   connectLiveStream();
   handleRoute();
   const h = window.location.hash;
@@ -2553,6 +2604,7 @@ mobileDrawer.querySelectorAll('a').forEach((a) => {
     const target = document.querySelector(h);
     if (target) {
       target.scrollIntoView({ behavior: 'auto' });
+      target.querySelectorAll('.reveal-el').forEach((el) => el.classList.add('is-visible'));
     }
   }
 })();
