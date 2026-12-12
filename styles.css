@@ -1239,9 +1239,9 @@ h2 {
 }
 
 .admin-sync-badge {
-  font-family: var(--font-mono);
   font-size: 0.88rem;
-  padding: 0.36rem 0.85rem;
+  font-weight: 500;
+  padding: 0.36rem 0.9rem;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -1501,8 +1501,8 @@ h2 {
 }
 
 .quota-label {
-  font-family: var(--font-mono);
   font-size: 0.88rem;
+  font-weight: 500;
   color: var(--text-muted);
   margin-left: 0.25rem;
 }

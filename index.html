@@ -513,11 +513,11 @@
     <div class="admin-shell">
       <header class="admin-topbar">
         <div>
-          <span class="eyebrow">FUTURE GUITARIST &middot; STUDIO CMS</span>
+          <span class="eyebrow">FUTURE GUITARIST &middot; STUDIO CONTROL</span>
           <h2>Davinder’s Control Desk</h2>
         </div>
         <div class="admin-topbar-actions">
-          <span class="admin-sync-badge" id="adminSyncBadge">Server Connected</span>
+          <span class="admin-sync-badge" id="adminSyncBadge">Online &amp; Live</span>
           <a href="#top" class="btn btn-secondary btn-sm" id="exitAdminBtn">View Site &times;</a>
         </div>
       </header>
@@ -544,7 +544,7 @@
       <div class="admin-body" id="adminDashboard" hidden>
         <div class="admin-tabs" id="adminTabs" role="tablist">
           <button type="button" class="admin-tab active" data-admin-tab="appearance">Theme &amp; 9 Layouts</button>
-          <button type="button" class="admin-tab" data-admin-tab="ai-studio">AI Studio <span id="aiQuotaBadge">4/4</span></button>
+          <button type="button" class="admin-tab" data-admin-tab="ai-studio">Custom Look <span id="aiQuotaBadge">4/4</span></button>
           <button type="button" class="admin-tab" data-admin-tab="courses">Courses</button>
           <button type="button" class="admin-tab" data-admin-tab="videos">Videos</button>
           <button type="button" class="admin-tab" data-admin-tab="classes">Classes</button>
@@ -589,8 +589,8 @@
                 <small>Slot Scheduler at top</small>
               </button>
               <button type="button" class="choice-card" data-layout-choice="editorial-grid">
-                <strong>4. Paginated Video Grid</strong>
-                <small>3-Col Cards (great for 20+ videos)</small>
+                <strong>4. 3-Column Video Grid</strong>
+                <small>Grid Cards (best for 20+ videos)</small>
               </button>
               <button type="button" class="choice-card" data-layout-choice="cinema-stage">
                 <strong>5. Cinema Stage</strong>
@@ -616,23 +616,23 @@
           </div>
 
           <div class="admin-block">
-            <h3>Sections &amp; Deletable Elements</h3>
+            <h3>Page Sections &amp; Visibility</h3>
             <div class="admin-list" id="sectionsManager"></div>
             <div class="toggle-grid" id="blocksManager"></div>
           </div>
         </div>
 
-        <!-- Tab 1.5: Gemini AI Design Studio (4 Chances Max) -->
+        <!-- Tab 1.5: Custom Look Designer (4 Chances Max) -->
         <div class="admin-pane" data-admin-pane="ai-studio" hidden>
           <div class="admin-block">
             <div class="ai-header-row">
               <div>
-                <h3>AI Prompt Design Studio</h3>
+                <h3>Describe Your Website Look</h3>
                 <p class="section-sub">
-                  Describe the look, colors, typography, or section priority you want. Limited to <strong>4 prompts total</strong>.
+                  Write in plain words what colors, style, or section order you want. Up to <strong>4 custom designs</strong>.
                 </p>
               </div>
-              <div class="quota-pips" id="quotaPips" aria-label="Remaining AI prompts"></div>
+              <div class="quota-pips" id="quotaPips" aria-label="Remaining custom designs"></div>
             </div>
 
             <div class="ai-presets" id="aiPromptSuggestions">
@@ -651,15 +651,15 @@
               <textarea
                 id="aiPromptInput"
                 rows="3"
-                placeholder="e.g. Make it look like an intimate acoustic lounge with deep espresso background, copper highlights, and put Classes before Videos..."
+                placeholder="e.g. Make it warm wood and cream, highlight Classes before Videos..."
                 required
               ></textarea>
               <div class="hours-drawer-foot">
                 <button type="submit" class="btn btn-primary btn-sm" id="runAiDesignBtn">
-                  Apply AI Redesign (4 left)
+                  Apply Custom Look (4 left)
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="resetAiDesignBtn">
-                  Reset Custom AI Styles
+                  Reset Custom Look
                 </button>
                 <span class="form-note" id="aiDesignStatus" role="status" aria-live="polite"></span>
               </div>
@@ -667,7 +667,7 @@
           </div>
 
           <div class="admin-block">
-            <h3>Saved AI Designs (Restore Anytime (Free))</h3>
+            <h3>Saved Custom Looks (Switch Anytime)</h3>
             <div class="admin-list" id="aiHistoryList"></div>
           </div>
         </div>
@@ -675,9 +675,9 @@
         <!-- Tab 2: Courses & Video Uploads -->
         <div class="admin-pane" data-admin-pane="courses" hidden>
           <div class="admin-block">
-            <h3>Upload Lesson Video to Course</h3>
+            <h3>Upload Lesson Video</h3>
             <p class="section-sub">
-              Upload an MP4/WebM/MOV video file (stored privately on server for paid students) or paste an unlisted YouTube link.
+              Upload a lesson video from your phone or computer (kept private for paid students), or paste an unlisted YouTube link.
             </p>
             <form id="uploadLessonForm" class="admin-form-grid">
               <select id="lessonCourseSelect" required></select>
@@ -728,10 +728,10 @@
               <div>
                 <h3>Course Payments &amp; Sales</h3>
                 <p class="section-sub">
-                  Add Razorpay API keys for instant automated checkout, or enter your UPI ID for direct GPay/PhonePe payments.
+                  Enter your UPI ID for direct GPay/PhonePe payments, or connect Razorpay for instant automated checkout.
                 </p>
               </div>
-              <span class="admin-sync-badge" id="razorpayStatusBadge">Razorpay not set</span>
+              <span class="admin-sync-badge" id="razorpayStatusBadge">Direct UPI Mode</span>
             </div>
 
             <div class="sales-summary" id="salesSummary"></div>

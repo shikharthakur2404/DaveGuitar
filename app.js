@@ -1338,19 +1338,19 @@ async function persistSiteUpdate(patch) {
         body: JSON.stringify(patch),
       });
       if (res.ok) {
-        adminSyncBadge.textContent = 'Synced Live (SSE)';
+        adminSyncBadge.textContent = 'Saved & Live';
         return true;
       }
     } catch {
       // fallback
     }
   }
-  adminSyncBadge.textContent = 'Saved Locally';
+  adminSyncBadge.textContent = 'Saved on Device';
   return false;
 }
 
 async function loadAdminFull() {
-  adminSyncBadge.textContent = serverOnline ? 'Server Connected' : 'Local Mode';
+  adminSyncBadge.textContent = serverOnline ? 'Online & Live' : 'Offline Mode';
   if (serverOnline && getToken()) {
     try {
       const res = await fetch('/api/admin/site', {
@@ -1540,11 +1540,11 @@ function renderAdminAiStudio() {
   runAiDesignBtn.disabled = remaining === 0;
   aiPromptInput.disabled = remaining === 0;
   runAiDesignBtn.textContent =
-    remaining > 0 ? `Apply AI Redesign (${remaining} left)` : '4/4 Prompts Used';
+    remaining > 0 ? `Apply Custom Look (${remaining} left)` : '4/4 Used';
 
   const history = quota.history || [];
   if (history.length === 0) {
-    aiHistoryList.innerHTML = '<div class="slot-empty">No AI redesigns generated yet.</div>';
+    aiHistoryList.innerHTML = '<div class="slot-empty">No custom looks saved yet.</div>';
   } else {
     aiHistoryList.innerHTML = history
       .map(
@@ -1577,7 +1577,7 @@ function renderAdminCourses() {
   if (razorpayStatusBadge) {
     razorpayStatusBadge.textContent = rzpStatus.configured
       ? `Razorpay Active (${rzpStatus.maskedKeyId})`
-      : 'Razorpay not set';
+      : 'Direct UPI Mode';
   }
   if (adminUpiInput) {
     adminUpiInput.value = siteState.profile?.upiId || '';
