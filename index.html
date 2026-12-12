@@ -190,6 +190,11 @@
             <a href="#contact" class="btn btn-primary" id="heroPrimaryCta">Book a Trial Class</a>
             <a href="#listen" class="btn btn-secondary" id="heroSecondaryCta">Watch Covers</a>
           </div>
+          <div class="hero-proof-bar" aria-label="Channel & academy highlights">
+            <div><strong>1.1K+</strong><span>YouTube Subscribers</span></div>
+            <div><strong>93</strong><span>Guitar Covers</span></div>
+            <div><strong>97.7K+</strong><span>Channel Views</span></div>
+          </div>
         </div>
 
         <div class="hero-visual" id="heroVisual">
@@ -249,6 +254,9 @@
                   <button type="button" class="link-btn" id="toggleTunerBtn" aria-expanded="false">
                     Guitar Tuner
                   </button>
+                  <button type="button" class="link-btn" id="toggleChordBtn" aria-expanded="false">
+                    Chord Trainer
+                  </button>
                   <a
                     id="youtubeOutLink"
                     href="https://www.youtube.com/@Futureguitarist"
@@ -285,6 +293,25 @@
                 </div>
                 <pre class="tab-pre" id="tabCode"></pre>
               </div>
+
+              <div class="chord-drawer" id="chordDrawer" hidden>
+                <div class="tab-drawer-head">
+                  <span id="chordTitle">Em · E Minor (Open Acoustic)</span>
+                  <button type="button" class="btn btn-primary btn-sm" id="strumChordBtn">Strum Chord</button>
+                </div>
+                <div class="chord-studio-grid">
+                  <div class="chord-pills" id="chordPills" role="group" aria-label="Guitar chords">
+                    <button type="button" class="filter-btn active" data-chord="Em">Em</button>
+                    <button type="button" class="filter-btn" data-chord="Am">Am</button>
+                    <button type="button" class="filter-btn" data-chord="C">C</button>
+                    <button type="button" class="filter-btn" data-chord="G">G</button>
+                    <button type="button" class="filter-btn" data-chord="D">D</button>
+                    <button type="button" class="filter-btn" data-chord="F">F Barre</button>
+                    <button type="button" class="filter-btn" data-chord="Bm">Bm</button>
+                  </div>
+                  <div class="fretboard-stage" id="fretboardStage" aria-label="Interactive guitar fretboard"></div>
+                </div>
+              </div>
             </div>
 
             <div class="playlist-wrap">
@@ -313,8 +340,8 @@
 
           <div class="courses-trust-row" aria-label="Course guarantees">
             <span>Free Lesson 1 Preview</span>
-            <span>Practice Tabs &amp; Backing Breakdowns</span>
-            <span>Direct WhatsApp Doubt Support from Davinder Sir</span>
+            <span>Includes Free Sec 70 / Zoom Check-In Class</span>
+            <span>Practice Tabs &amp; Direct WhatsApp Support</span>
           </div>
 
           <div class="path-finder" id="pathFinder">
@@ -600,28 +627,34 @@
             <h3>6 Theme Presets</h3>
             <div class="option-grid-3" id="themePicker">
               <button type="button" class="choice-card" data-theme-choice="amber-studio">
+                <span class="choice-preview"><i style="background:#0c0c0f"></i><i style="background:#dfa642"></i></span>
                 <strong>Amber Studio</strong>
-                <small>Charcoal &amp; Warm Brass</small>
+                <small>Charcoal, Brass &amp; Serif</small>
               </button>
               <button type="button" class="choice-card" data-theme-choice="warm-parchment">
+                <span class="choice-preview"><i style="background:#f6f1e7"></i><i style="background:#a45b17"></i></span>
                 <strong>Warm Parchment</strong>
                 <small>Daylight Cream &amp; Espresso</small>
               </button>
               <button type="button" class="choice-card" data-theme-choice="midnight-stage">
+                <span class="choice-preview"><i style="background:#080c14"></i><i style="background:#e3b574"></i></span>
                 <strong>Midnight Stage</strong>
-                <small>Deep Slate &amp; Champagne</small>
+                <small>Frosted Dark &amp; Champagne</small>
               </button>
               <button type="button" class="choice-card" data-theme-choice="gibson-sunburst">
+                <span class="choice-preview"><i style="background:#0e0b0a"></i><i style="background:#e07a32"></i></span>
                 <strong>Gibson Sunburst</strong>
-                <small>Roasted Ebony &amp; Flame Copper</small>
+                <small>Flame Copper &amp; Rounded Wood</small>
               </button>
               <button type="button" class="choice-card" data-theme-choice="rosewood-forest">
+                <span class="choice-preview"><i style="background:#f7f4ec"></i><i style="background:#255c42"></i></span>
                 <strong>Rosewood &amp; Forest</strong>
-                <small>Daylight Ivory &amp; Pine Green</small>
+                <small>Sheet-Music Print &amp; Sharp Edge</small>
               </button>
               <button type="button" class="choice-card" data-theme-choice="midnight-cobalt">
+                <span class="choice-preview"><i style="background:#080d17"></i><i style="background:#38bdf8"></i></span>
                 <strong>Midnight Cobalt</strong>
-                <small>Ink Slate &amp; Electric Sky</small>
+                <small>Modern Grotesk &amp; Studio Glass</small>
               </button>
             </div>
           </div>

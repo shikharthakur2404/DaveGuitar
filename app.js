@@ -791,6 +791,13 @@ function renderCourses() {
         })
         .join('');
 
+      const freeCount = lessons.filter((l) => l.isFreePreview).length;
+      const bonusLabel = isFree
+        ? `${freeCount} free`
+        : Number(course.priceInr || 0) >= 1500
+          ? '+ 2 Free Sec 70 / Zoom Classes'
+          : '+ 1 Free Sec 70 / Zoom Class';
+
       return `
         <article class="course-card">
           <div class="course-card-top">
@@ -804,7 +811,7 @@ function renderCourses() {
             <button type="button" class="btn btn-primary btn-sm" data-open-course="${course.id}">
               ${hasToken || isFree ? 'Watch Course' : 'Preview & Unlock'}
             </button>
-            <span class="caption-meta">${lessons.filter((l) => l.isFreePreview).length} free preview</span>
+            <span class="caption-meta">${bonusLabel}</span>
           </div>
         </article>
       `;
@@ -2507,6 +2514,125 @@ if (tunerStopBtn) {
     stopTunerLoop();
     if (tunerStatus) tunerStatus.textContent = 'Tap a string to hear its reference pitch (Standard E A D G B E)';
   });
+}
+
+// Interactive SVG Chord Fretboard + Acoustic Strum Synth
+const toggleChordBtn = document.getElementById('toggleChordBtn');
+const chordDrawer = document.getElementById('chordDrawer');
+const chordTitleEl = document.getElementById('chordTitle');
+const chordPills = document.getElementById('chordPills');
+const fretboardStage = document.getElementById('fretboardStage');
+const strumChordBtn = document.getElementById('strumChordBtn');
+
+const OPEN_STRING_FREQS = [82.41, 110.0, 146.83, 196.0, 246.94, 329.63];
+const CHORD_LIBRARY = {
+  Em: { title: 'Em · E Minor (Open Acoustic)', frets: [0, 2, 2, 0, 0, 0], fingers: ['', '2', '3', '', '', ''] },
+  Am: { title: 'Am · A Minor (Dil To Bachcha Hai Ji)', frets: [-1, 0, 2, 2, 1, 0], fingers: ['', '', '2', '3', '1', ''] },
+  C: { title: 'C · C Major (Pehle Bhi Main)', frets: [-1, 3, 2, 0, 1, 0], fingers: ['', '3', '2', '', '1', ''] },
+  G: { title: 'G · G Major (Open Strumming)', frets: [3, 2, 0, 0, 0, 3], fingers: ['2', '1', '', '', '', '3'] },
+  D: { title: 'D · D Major (Bright Acoustic)', frets: [-1, -1, 0, 2, 3, 2], fingers: ['', '', '', '1', '3', '2'] },
+  F: { title: 'F · F Major (First Full Barre)', frets: [1, 3, 3, 2, 1, 1], fingers: ['1', '3', '4', '2', '1', '1'], barre: 1 },
+  Bm: { title: 'Bm · B Minor (Bollywood Ballad Barre)', frets: [-1, 2, 4, 4, 3, 2], fingers: ['', '1', '3', '4', '2', '1'], barre: 2 },
+};
+let activeChordKey = 'Em';
+
+function renderChordDiagram(key) {
+  const cfg = CHORD_LIBRARY[key];
+  if (!cfg || !fretboardStage) return;
+  activeChordKey = key;
+  if (chordTitleEl) chordTitleEl.textContent = cfg.title;
+
+  const strNames = ['E', 'A', 'D', 'G', 'B', 'e'];
+  const yRows = [26, 46, 66, 86, 106, 126];
+  const fretX = [60, 145, 230, 315, 400, 485];
+
+  const stringLines = yRows
+    .map((y, idx) => {
+      const thick = (2.6 - idx * 0.32).toFixed(2);
+      const name = strNames[idx];
+      const fretVal = cfg.frets[idx];
+      const marker = fretVal === -1 ? '×' : fretVal === 0 ? '○' : '';
+      const markerColor = fretVal === -1 ? '#9e978c' : 'var(--accent)';
+      return `
+        <text x="14" y="${y + 4}" fill="var(--text-dim)" font-size="11" font-weight="600">${name}</text>
+        <text x="40" y="${y + 4}" fill="${markerColor}" font-size="12" font-weight="700" text-anchor="middle">${marker}</text>
+        <line x1="60" y1="${y}" x2="485" y2="${y}" stroke="rgba(220,210,195,0.42)" stroke-width="${thick}" />
+      `;
+    })
+    .join('');
+
+  const fretLines = fretX
+    .map((x, idx) => {
+      const w = idx === 0 ? 5 : 1.5;
+      const col = idx === 0 ? 'var(--text)' : 'rgba(220,210,195,0.22)';
+      const num = idx > 0 ? `<text x="${x - 42}" y="148" fill="var(--text-dim)" font-size="10" text-anchor="middle">Fret ${idx}</text>` : '';
+      return `<line x1="${x}" y1="20" x2="${x}" y2="132" stroke="${col}" stroke-width="${w}" />${num}`;
+    })
+    .join('');
+
+  const barreSvg = cfg.barre
+    ? `<rect x="${fretX[cfg.barre] - 50}" y="${cfg.frets[0] > 0 ? 18 : 38}" width="16" height="${cfg.frets[0] > 0 ? 116 : 96}" rx="8" fill="color-mix(in srgb, var(--accent) 45%, transparent)" stroke="var(--accent)" stroke-width="1.5" />`
+    : '';
+
+  const dotsSvg = cfg.frets
+    .map((fret, idx) => {
+      if (fret <= 0) return '';
+      const cx = fretX[fret] - 42;
+      const cy = yRows[idx];
+      const finger = cfg.fingers[idx] || '';
+      return `
+        <circle cx="${cx}" cy="${cy}" r="10.5" fill="var(--accent)" />
+        <text x="${cx}" y="${cy + 3.5}" fill="var(--btn-on-accent)" font-size="10.5" font-weight="700" text-anchor="middle">${finger}</text>
+      `;
+    })
+    .join('');
+
+  fretboardStage.innerHTML = `
+    <svg class="fretboard-svg" viewBox="0 0 510 156" role="img" aria-label="${cfg.title}">
+      <rect x="60" y="20" width="425" height="112" rx="4" fill="rgba(42,26,18,0.45)" />
+      ${fretLines}
+      ${stringLines}
+      ${barreSvg}
+      ${dotsSvg}
+    </svg>
+  `;
+}
+
+function strumActiveChord() {
+  const cfg = CHORD_LIBRARY[activeChordKey];
+  if (!cfg) return;
+  let step = 0;
+  cfg.frets.forEach((fret, strIdx) => {
+    if (fret < 0) return;
+    const freq = OPEN_STRING_FREQS[strIdx] * Math.pow(2, fret / 12);
+    setTimeout(() => pluckGuitarTone(freq), step * 36);
+    step += 1;
+  });
+}
+
+if (toggleChordBtn && chordDrawer) {
+  renderChordDiagram(activeChordKey);
+  toggleChordBtn.addEventListener('click', () => {
+    const willOpen = chordDrawer.hidden;
+    chordDrawer.hidden = !willOpen;
+    toggleChordBtn.setAttribute('aria-expanded', String(willOpen));
+    toggleChordBtn.textContent = willOpen ? 'Hide Chord Trainer' : 'Chord Trainer';
+  });
+}
+
+if (chordPills) {
+  chordPills.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-chord]');
+    if (!btn) return;
+    const key = btn.getAttribute('data-chord');
+    chordPills.querySelectorAll('[data-chord]').forEach((b) => b.classList.toggle('active', b === btn));
+    renderChordDiagram(key);
+    strumActiveChord();
+  });
+}
+
+if (strumChordBtn) {
+  strumChordBtn.addEventListener('click', strumActiveChord);
 }
 
 learnThisSongBtn.addEventListener('click', () => {
