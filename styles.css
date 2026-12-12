@@ -388,6 +388,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.45rem;
   padding: 0.76rem 1.4rem;
   border-radius: var(--btn-radius, 999px);
   font-size: 0.9rem;
@@ -395,6 +396,33 @@ textarea {
   border: 1px solid transparent;
   cursor: pointer;
   transition: background-color var(--ease), border-color var(--ease), border-radius var(--ease), transform var(--ease);
+}
+
+.ui-ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.brand-mark {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.courses-trust-row span,
+.details-list dt,
+.type-pill,
+.dock-chip,
+.dock-icon-btn,
+.admin-tab,
+.lesson-state-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
 }
 
 .btn:hover {
@@ -1056,7 +1084,8 @@ h2 {
 
 .details-list div {
   display: grid;
-  grid-template-columns: 112px 1fr;
+  grid-template-columns: 128px 1fr;
+  align-items: start;
   gap: 1rem;
   padding: 0.95rem 0;
   border-bottom: 1px solid var(--border);
@@ -2807,12 +2836,25 @@ main,
   pointer-events: none;
 }
 
+.dock-row-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.55rem;
+}
+
+.dock-search-ico {
+  width: 17px;
+  height: 17px;
+  color: var(--text-muted);
+}
+
 .dock-row-top input {
   width: 100%;
   border: 0;
   background: transparent;
   font-size: 0.98rem;
-  padding: 0.15rem 0.25rem 0.55rem;
+  padding: 0.1rem 0;
   outline: none;
   color: var(--text);
 }

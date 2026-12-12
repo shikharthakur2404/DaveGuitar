@@ -403,8 +403,12 @@ function applyCopyAndLanguage() {
   heroHeadline.textContent = isPa ? PA_COPY.headline : p.headline;
   heroLead.textContent = isPa ? PA_COPY.lead : p.lead;
   heroTricityNote.textContent = isPa ? PA_COPY.tricityNote : p.tricityNote;
-  heroPrimaryCta.textContent = isPa ? PA_COPY.ctaPrimary : 'Book a Trial Class';
-  heroSecondaryCta.textContent = isPa ? PA_COPY.ctaSecondary : 'Watch Covers';
+  const heroPrimaryText = heroPrimaryCta?.querySelector('.btn-label');
+  const heroSecondaryText = heroSecondaryCta?.querySelector('.btn-label');
+  if (heroPrimaryText) heroPrimaryText.textContent = isPa ? PA_COPY.ctaPrimary : 'Book a Trial Class';
+  else heroPrimaryCta.textContent = isPa ? PA_COPY.ctaPrimary : 'Book a Trial Class';
+  if (heroSecondaryText) heroSecondaryText.textContent = isPa ? PA_COPY.ctaSecondary : 'Watch Covers';
+  else heroSecondaryCta.textContent = isPa ? PA_COPY.ctaSecondary : 'Watch Covers';
 
   listenHeading.textContent = isPa ? PA_COPY.listenHeading : 'Selected Performances';
   classesHeading.textContent = isPa ? PA_COPY.classesHeading : 'Experience & Classes';
@@ -780,11 +784,14 @@ function renderCourses() {
         .slice(0, 4)
         .map((lesson) => {
           const isFreeLesson = isFree || hasToken || Boolean(lesson.isFreePreview);
+          const lockIcon = isFreeLesson
+            ? '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor"/></svg>'
+            : '<svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
           return `
             <li>
               <span>${lesson.title}</span>
               <span class="lesson-state-label${isFreeLesson ? ' is-free' : ''}">
-                ${isFreeLesson ? (hasToken && !isFree ? 'Unlocked' : 'Free Preview') : 'Paid'}
+                ${lockIcon}${isFreeLesson ? (hasToken && !isFree ? 'Unlocked' : 'Free Preview') : 'Paid'}
               </span>
             </li>
           `;
@@ -2814,7 +2821,9 @@ function initStudioDock() {
     fxBtn.addEventListener('click', () => {
       particlesActive = !particlesActive;
       fxBtn.setAttribute('aria-pressed', String(particlesActive));
-      fxBtn.textContent = particlesActive ? 'FX On' : 'FX Off';
+      const lbl = fxBtn.querySelector('span');
+      if (lbl) lbl.textContent = particlesActive ? 'FX On' : 'FX Off';
+      else fxBtn.textContent = particlesActive ? 'FX On' : 'FX Off';
       const canvas = document.getElementById('studioParticles');
       if (canvas) canvas.style.opacity = particlesActive ? '1' : '0';
     });
