@@ -51,7 +51,7 @@
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Gurmukhi', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --container: 1400px;
+  --container: 1560px;
   --radius: 12px;
   --ease: 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -108,7 +108,7 @@ textarea {
 }
 
 .container {
-  width: min(var(--container), calc(100% - 3.5rem));
+  width: min(var(--container), calc(100% - 3rem));
   margin-inline: auto;
 }
 
@@ -1216,7 +1216,7 @@ h2 {
 }
 
 .admin-shell {
-  width: min(1260px, calc(100% - 3rem));
+  width: min(var(--container), calc(100% - 3rem));
   margin-inline: auto;
   font-size: 1rem;
 }

@@ -1722,6 +1722,8 @@ function renderAdminAll() {
 async function handleRoute() {
   const isAdminRoute = window.location.hash === '#admin';
   publicMain.hidden = isAdminRoute;
+  const siteFooter = document.querySelector('.footer');
+  if (siteFooter) siteFooter.hidden = isAdminRoute;
   adminView.hidden = !isAdminRoute;
 
   if (isAdminRoute) {
