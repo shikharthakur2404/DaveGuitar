@@ -67,6 +67,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <canvas id="studioParticles" class="studio-particles" aria-hidden="true"></canvas>
   <header class="header" id="top">
     <div class="container header-inner">
       <a href="#top" class="wordmark">
@@ -576,6 +577,37 @@
       </div>
     </div>
   </footer>
+
+  <!-- Floating Frosted Studio Command Dock -->
+  <div class="studio-dock-wrap" id="studioDock">
+    <div class="studio-dock-results" id="studioDockResults" hidden></div>
+    <form class="studio-dock" id="studioDockForm" autocomplete="off">
+      <div class="dock-frost-crest" aria-hidden="true"></div>
+      <div class="dock-row-top">
+        <input
+          type="text"
+          id="studioDockInput"
+          placeholder="Search cover (Demon Slayer), chord (Bm), course, or book trial..."
+          aria-label="Quick search songs, chords, courses, or booking"
+        />
+      </div>
+      <div class="dock-row-bottom">
+        <div class="dock-meta-left">
+          <span class="dock-brand-chip">Future Guitarist</span>
+          <button type="button" class="dock-chip" data-dock-cmd="chords">Chords</button>
+          <button type="button" class="dock-chip" data-dock-cmd="tuner">Tuner</button>
+          <button type="button" class="dock-chip" data-dock-cmd="courses">Courses</button>
+          <button type="button" class="dock-chip" data-dock-cmd="book">Book Call</button>
+        </div>
+        <div class="dock-actions-right">
+          <button type="button" class="dock-icon-btn" id="dockFxToggle" title="Toggle ambient snow / sparks" aria-pressed="true">FX On</button>
+          <button type="submit" class="dock-wave-btn" title="Jump or strum">
+            <span class="dock-waves" aria-hidden="true"><span></span><span></span><span></span></span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
 
   <!-- Mobile-First Studio Admin Dashboard (Qaabil-inspired #admin route) -->
   <section class="admin-overlay" id="adminView" hidden aria-label="Davinder Studio Admin">

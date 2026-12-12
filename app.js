@@ -1726,6 +1726,8 @@ async function handleRoute() {
   publicMain.hidden = isAdminRoute;
   const siteFooter = document.querySelector('.footer');
   if (siteFooter) siteFooter.hidden = isAdminRoute;
+  const dockEl = document.getElementById('studioDock');
+  if (dockEl) dockEl.hidden = isAdminRoute;
   adminView.hidden = !isAdminRoute;
 
   if (isAdminRoute) {
@@ -2746,8 +2748,184 @@ function observeReveals() {
   });
 }
 
+// Ambient Stage Dust / Snow Particles Canvas
+let particlesActive = true;
+function initStudioParticles() {
+  const canvas = document.getElementById('studioParticles');
+  if (!canvas || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let w = 0;
+  let h = 0;
+  const resize = () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  const flakes = Array.from({ length: 34 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: 0.9 + Math.random() * 1.9,
+    vy: 0.18 + Math.random() * 0.42,
+    vx: (Math.random() - 0.5) * 0.28,
+    alpha: 0.22 + Math.random() * 0.5,
+  }));
+
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    if (particlesActive) {
+      const isLight =
+        document.documentElement.getAttribute('data-theme') === 'warm-parchment' ||
+        document.documentElement.getAttribute('data-theme') === 'rosewood-forest';
+      const baseRgb = isLight ? '120, 82, 42' : '240, 232, 220';
+      flakes.forEach((f) => {
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.y * 0.012) * 0.15;
+        if (f.y > h + 6) {
+          f.y = -6;
+          f.x = Math.random() * w;
+        }
+        if (f.x < -6) f.x = w + 6;
+        if (f.x > w + 6) f.x = -6;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${baseRgb}, ${f.alpha})`;
+        ctx.fill();
+      });
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// Floating Studio Command Dock
+function initStudioDock() {
+  const dock = document.getElementById('studioDock');
+  const form = document.getElementById('studioDockForm');
+  const input = document.getElementById('studioDockInput');
+  const resultsEl = document.getElementById('studioDockResults');
+  const fxBtn = document.getElementById('dockFxToggle');
+  if (!dock || !form || !input || !resultsEl) return;
+
+  if (fxBtn) {
+    fxBtn.addEventListener('click', () => {
+      particlesActive = !particlesActive;
+      fxBtn.setAttribute('aria-pressed', String(particlesActive));
+      fxBtn.textContent = particlesActive ? 'FX On' : 'FX Off';
+      const canvas = document.getElementById('studioParticles');
+      if (canvas) canvas.style.opacity = particlesActive ? '1' : '0';
+    });
+  }
+
+  function runDockAction(cmd) {
+    resultsEl.hidden = true;
+    input.value = '';
+    if (cmd === 'chords') {
+      document.getElementById('listen')?.scrollIntoView({ behavior: 'smooth' });
+      if (chordDrawer && chordDrawer.hidden && toggleChordBtn) toggleChordBtn.click();
+      return;
+    }
+    if (cmd === 'tuner') {
+      document.getElementById('listen')?.scrollIntoView({ behavior: 'smooth' });
+      if (tunerDrawer && tunerDrawer.hidden && toggleTunerBtn) toggleTunerBtn.click();
+      return;
+    }
+    if (cmd === 'courses') {
+      document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (cmd === 'book') {
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => nameInput?.focus(), 350);
+    }
+  }
+
+  dock.querySelectorAll('[data-dock-cmd]').forEach((btn) => {
+    btn.addEventListener('click', () => runDockAction(btn.getAttribute('data-dock-cmd')));
+  });
+
+  function buildDockMatches(qRaw) {
+    const q = qRaw.trim().toLowerCase();
+    if (!q) return [];
+    const items = [];
+    Object.keys(CHORD_LIBRARY).forEach((key) => {
+      const ch = CHORD_LIBRARY[key];
+      if (key.toLowerCase() === q || ch.title.toLowerCase().includes(q)) {
+        items.push({ label: `Strum ${ch.title}`, tag: 'Chord', run: () => {
+          document.getElementById('listen')?.scrollIntoView({ behavior: 'smooth' });
+          if (chordDrawer && chordDrawer.hidden && toggleChordBtn) toggleChordBtn.click();
+          chordPills?.querySelector(`[data-chord="${key}"]`)?.click();
+        }});
+      }
+    });
+    (siteState.videos || []).forEach((v) => {
+      if (v.title.toLowerCase().includes(q) || (v.categories || []).join(' ').toLowerCase().includes(q)) {
+        items.push({ label: v.title, tag: 'Cover', run: () => {
+          document.getElementById('listen')?.scrollIntoView({ behavior: 'smooth' });
+          loadVideo(v.id, true);
+        }});
+      }
+    });
+    (siteState.courses || []).forEach((c) => {
+      if (c.title.toLowerCase().includes(q) || (c.level || '').toLowerCase().includes(q)) {
+        items.push({ label: `${c.title} (${formatPriceInr(c.priceInr)})`, tag: 'Course', run: () => openCourseModal(c.id) });
+      }
+    });
+    if ('book trial call zoom meet classes'.includes(q)) {
+      items.push({ label: 'Book a Trial Class or 15-Min Call', tag: 'Schedule', run: () => runDockAction('book') });
+    }
+    return items.slice(0, 5);
+  }
+
+  let currentMatches = [];
+  input.addEventListener('input', () => {
+    currentMatches = buildDockMatches(input.value);
+    if (!currentMatches.length) {
+      resultsEl.hidden = true;
+      return;
+    }
+    resultsEl.innerHTML = currentMatches
+      .map((m, idx) => `<button type="button" class="dock-result-item" data-dock-idx="${idx}"><span>${m.label}</span><span class="dock-result-tag">${m.tag}</span></button>`)
+      .join('');
+    resultsEl.hidden = false;
+  });
+
+  resultsEl.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-dock-idx]');
+    if (!btn) return;
+    const match = currentMatches[Number(btn.getAttribute('data-dock-idx'))];
+    if (match) match.run();
+    resultsEl.hidden = true;
+    input.value = '';
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (currentMatches.length > 0) {
+      currentMatches[0].run();
+      resultsEl.hidden = true;
+      input.value = '';
+      return;
+    }
+    if (chordDrawer && chordDrawer.hidden && toggleChordBtn) {
+      runDockAction('chords');
+    } else {
+      strumActiveChord();
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!dock.contains(event.target)) resultsEl.hidden = true;
+  });
+}
+
 // Boot
 (async function init() {
+  initStudioParticles();
+  initStudioDock();
   await fetchPublicSite();
   renderPublicSite();
   observeReveals();
