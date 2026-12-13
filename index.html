@@ -15,6 +15,8 @@
   <meta name="geo.region" content="IN-PB" />
   <meta name="geo.placename" content="Sector 70, Mohali, Punjab, India" />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="__CANONICAL_ORIGIN__/" />
+  <link rel="canonical" href="__CANONICAL_ORIGIN__/" />
   <meta property="og:title" content="Davinder Singh (@Futureguitarist) · Guitar Teacher &amp; Courses | Mohali &amp; India" />
   <meta
     property="og:description"
@@ -305,6 +307,9 @@
                   <button type="button" class="link-btn" id="toggleTunerBtn" aria-expanded="false">
                     Guitar Tuner
                   </button>
+                  <button type="button" class="link-btn" id="toggleMetronomeBtn" aria-expanded="false">
+                    Metronome
+                  </button>
                   <button type="button" class="link-btn" id="toggleChordBtn" aria-expanded="false">
                     Chord Trainer
                   </button>
@@ -322,8 +327,22 @@
 
               <div class="tuner-drawer" id="tunerDrawer" hidden>
                 <div class="tab-drawer-head">
-                  <span id="tunerStatus">Tap a string to hear its reference pitch (Standard E A D G B E)</span>
-                  <button type="button" class="link-btn" id="tunerStopBtn" hidden>Stop Tone</button>
+                  <span id="tunerStatus">Tap a string to hear its reference pitch, or turn on Mic Tune</span>
+                  <div class="tuner-head-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="tunerMicBtn">Mic Tune (Off)</button>
+                    <button type="button" class="link-btn" id="tunerStopBtn" hidden>Stop Tone</button>
+                  </div>
+                </div>
+                <div class="mic-meter" id="tunerMicMeter" hidden>
+                  <div class="mic-note-readout">
+                    <strong id="micDetectedNote">--</strong>
+                    <small id="micDetectedFreq">Listening for string pitch...</small>
+                  </div>
+                  <div class="cents-track" aria-hidden="true">
+                    <span class="cents-center"></span>
+                    <span class="cents-needle" id="micCentsNeedle"></span>
+                  </div>
+                  <span class="cents-badge" id="micCentsLabel">0 cents</span>
                 </div>
                 <div class="tuner-pegs" id="tunerPegs">
                   <button type="button" class="tuner-peg" data-freq="82.41" data-note="E2"><strong>6 · E</strong><small>82.4 Hz</small></button>
@@ -332,6 +351,31 @@
                   <button type="button" class="tuner-peg" data-freq="196.00" data-note="G3"><strong>3 · G</strong><small>196 Hz</small></button>
                   <button type="button" class="tuner-peg" data-freq="246.94" data-note="B3"><strong>2 · B</strong><small>246.9 Hz</small></button>
                   <button type="button" class="tuner-peg" data-freq="329.63" data-note="E4"><strong>1 · e</strong><small>329.6 Hz</small></button>
+                </div>
+              </div>
+
+              <div class="metronome-drawer" id="metronomeDrawer" hidden>
+                <div class="tab-drawer-head">
+                  <span>Studio Metronome (<strong id="metroBpmVal">92</strong> BPM)</span>
+                  <div class="metro-head-btns">
+                    <button type="button" class="btn btn-secondary btn-sm" id="metroTapBtn">Tap Tempo</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="metroToggleBtn">Start Beat</button>
+                  </div>
+                </div>
+                <div class="metro-controls">
+                  <div class="metro-bpm-row">
+                    <button type="button" class="filter-btn" id="metroMinusBtn" aria-label="Decrease BPM">-2</button>
+                    <input type="range" id="metroBpmSlider" min="40" max="220" value="92" aria-label="Beats per minute" />
+                    <button type="button" class="filter-btn" id="metroPlusBtn" aria-label="Increase BPM">+2</button>
+                  </div>
+                  <div class="metro-sig-row">
+                    <div class="metro-sigs" id="metroSigPills" role="group" aria-label="Time signature">
+                      <button type="button" class="filter-btn active" data-beats="4">4/4</button>
+                      <button type="button" class="filter-btn" data-beats="3">3/4</button>
+                      <button type="button" class="filter-btn" data-beats="6">6/8</button>
+                    </div>
+                    <div class="metro-leds" id="metroLeds" aria-hidden="true"></div>
+                  </div>
                 </div>
               </div>
 
@@ -383,23 +427,23 @@
           <div class="section-header">
             <div>
               <h2 id="coursesHeading">Structured Guitar Courses</h2>
-              <p class="section-sub">
+              <p class="section-sub" id="coursesSub">
                 Self-paced beginner and advanced video lessons recorded by Davinder: watch Lesson 1 free, then unlock the full course.
               </p>
             </div>
           </div>
 
           <div class="courses-trust-row" aria-label="Course guarantees">
-            <span><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor"/></svg>Free Lesson 1 Preview</span>
-            <span><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>Includes Free Sec 70 / Zoom Check-In Class</span>
-            <span><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20.5l1.5-5A8.5 8.5 0 1 1 21 11.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>Practice Tabs &amp; Direct WhatsApp Support</span>
+            <span id="trustItem1"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor"/></svg><span class="trust-label">Free Lesson 1 Preview</span></span>
+            <span id="trustItem2"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg><span class="trust-label">Includes Free Sec 70 / Zoom Check-In Class</span></span>
+            <span id="trustItem3"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20.5l1.5-5A8.5 8.5 0 1 1 21 11.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg><span class="trust-label">Practice Tabs &amp; Direct WhatsApp Support</span></span>
           </div>
 
           <div class="path-finder" id="pathFinder">
             <div class="path-finder-head">
               <div>
-                <span class="step-label">Not sure where to start?</span>
-                <h3>Find Your Guitar Path</h3>
+                <span class="step-label" id="pathSub">Not sure where to start?</span>
+                <h3 id="pathTitle">Find Your Guitar Path</h3>
               </div>
               <div class="path-pills" id="pathPills" role="group" aria-label="Select your learning goal">
                 <button type="button" class="type-pill active" data-path="beginner">Starting from Zero</button>
@@ -464,7 +508,7 @@
             </div>
 
             <div class="trust-sub-block" id="faq">
-              <h3 class="trust-sub-heading">Quick Answers: Fees, Trials &amp; Exams</h3>
+              <h3 class="trust-sub-heading" id="faqHeading">Quick Answers: Fees, Trials &amp; Exams</h3>
               <div class="faq-list">
                 <details class="faq-item">
                   <summary>Do we need to buy a guitar before the first trial class?</summary>
@@ -914,6 +958,12 @@
                 <input type="file" id="lessonFileInput" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" />
               </div>
               <input type="text" id="lessonYoutubeInput" placeholder="Or paste unlisted YouTube URL / ID" />
+              <input type="url" id="lessonExternalUrlInput" placeholder="Or external HLS (.m3u8) / Bunny Stream MP4 URL" />
+              <div class="file-input-wrap">
+                <label for="lessonSheetFileInput">Optional Practice Sheet (PDF or TXT, up to 15 MB)</label>
+                <input type="file" id="lessonSheetFileInput" accept=".pdf,.txt,application/pdf,text/plain" />
+              </div>
+              <textarea id="lessonTabSheetInput" rows="2" placeholder="Optional inline practice chords / tabs for this lesson..."></textarea>
               <button type="submit" class="btn btn-primary btn-sm" id="uploadLessonBtn">
                 Upload &amp; Add Lesson
               </button>
@@ -980,7 +1030,10 @@
               <button type="submit" class="btn btn-primary btn-sm">Generate Code</button>
             </form>
             <div class="admin-list course-codes-list" id="adminCourseCodesList"></div>
-            <h4 class="sub-block-title">Course Enrollment Requests</h4>
+            <div class="ai-header-row">
+              <h4 class="sub-block-title">Course Enrollment Requests</h4>
+              <button type="button" class="btn btn-secondary btn-sm" id="exportEnrollmentsCsvBtn">Export Sales CSV</button>
+            </div>
             <div class="admin-list" id="adminCourseEnrollmentsList"></div>
           </div>
         </div>
@@ -1004,7 +1057,11 @@
             </form>
           </div>
           <div class="admin-block">
-            <h3>Manage Videos (<span id="adminVideoCount">0</span>)</h3>
+            <div class="ai-header-row">
+              <h3>Manage Videos (<span id="adminVideoCount">0</span>)</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="syncYoutubeBtn">Sync Latest from YouTube</button>
+            </div>
+            <p class="form-note" id="syncYoutubeStatus" role="status" aria-live="polite"></p>
             <div class="admin-list" id="adminVideosList"></div>
           </div>
         </div>
@@ -1031,8 +1088,12 @@
         <div class="admin-pane" data-admin-pane="hours" hidden>
           <div class="admin-block">
             <h3>Profile &amp; Direct Call Number</h3>
+            <p class="admin-setup-alert" id="adminSetupAlert" hidden>
+              Add your WhatsApp phone number and UPI ID or Razorpay keys to activate instant calling and automated checkout.
+            </p>
             <div class="admin-form-grid">
               <input type="text" id="adminPhoneInput" placeholder="Phone / WhatsApp (+91 ...)" />
+              <input type="email" id="adminEmailInput" placeholder="Email for notifications & receipts (optional)" />
               <input type="text" id="adminLocationInput" placeholder="Studio location line" />
               <input type="text" id="adminTricityInput" placeholder="Tricity helper note" />
               <input type="text" id="adminHeadlineInput" placeholder="Hero headline" />
@@ -1056,7 +1117,10 @@
         <!-- Tab 5: Booking Inbox -->
         <div class="admin-pane" data-admin-pane="inbox" hidden>
           <div class="admin-block">
-            <h3>Student Bookings &amp; Call Requests</h3>
+            <div class="ai-header-row">
+              <h3>Student Bookings &amp; Call Requests</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="exportInboxCsvBtn">Export Leads CSV</button>
+            </div>
             <div class="admin-list" id="adminInboxList"></div>
           </div>
         </div>
@@ -1080,8 +1144,20 @@
         <div class="course-player-col">
           <div class="video-frame" id="courseVideoMount"></div>
           <div class="course-active-caption">
-            <h4 id="courseLessonTitle">Lesson 1</h4>
-            <p class="caption-meta" id="courseLessonMeta"></p>
+            <div class="lesson-cap-row">
+              <div>
+                <h4 id="courseLessonTitle">Lesson 1</h4>
+                <p class="caption-meta" id="courseLessonMeta"></p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="markLessonDoneBtn" hidden>Mark Completed</button>
+            </div>
+            <div class="lesson-sheet-box" id="lessonSheetBox" hidden>
+              <div class="tab-drawer-head">
+                <span>Practice Notes &amp; Tabs</span>
+                <a href="#" class="btn btn-secondary btn-sm" id="lessonSheetDownload" target="_blank" rel="noopener noreferrer" hidden>Open Practice Sheet PDF &nearr;</a>
+              </div>
+              <pre class="tab-pre" id="lessonSheetPre" hidden></pre>
+            </div>
           </div>
 
           <!-- Paywall / Unlock Panel (shown when selected lesson is locked) -->
@@ -1092,14 +1168,28 @@
             </p>
 
             <div class="paywall-split">
-              <form id="redeemCodeForm" class="paywall-box">
-                <span class="step-label">Have an Access Code?</span>
-                <div class="gate-form">
-                  <input type="text" id="redeemCodeInput" placeholder="Enter code (e.g. DAV-7K4P)" required />
-                  <button type="submit" class="btn btn-primary btn-sm">Unlock</button>
+              <div class="paywall-box">
+                <form id="redeemCodeForm">
+                  <span class="step-label">Have an Access Code?</span>
+                  <div class="gate-form">
+                    <input type="text" id="redeemCodeInput" placeholder="Enter code (e.g. DAV-7K4P)" required />
+                    <button type="submit" class="btn btn-primary btn-sm">Unlock</button>
+                  </div>
+                  <p class="form-note" id="redeemStatus" role="status" aria-live="polite"></p>
+                </form>
+                <div class="recover-toggle-wrap">
+                  <button type="button" class="link-btn" id="toggleRecoverCodeBtn">Lost access code? Recover</button>
                 </div>
-                <p class="form-note" id="redeemStatus" role="status" aria-live="polite"></p>
-              </form>
+                <form id="recoverCodeForm" class="recover-form" hidden>
+                  <span class="step-label">Self-Serve Code Recovery</span>
+                  <input type="text" id="recoverContactInput" placeholder="Phone or email used at checkout" required />
+                  <div class="gate-form">
+                    <input type="text" id="recoverLast4Input" placeholder="Last 4 of Payment ID or Code" maxlength="16" required />
+                    <button type="submit" class="btn btn-secondary btn-sm">Recover</button>
+                  </div>
+                  <p class="form-note" id="recoverStatus" role="status" aria-live="polite"></p>
+                </form>
+              </div>
 
               <form id="courseEnrollForm" class="paywall-box">
                 <span class="step-label" id="enrollStepLabel">Enroll &amp; Pay (₹999)</span>
@@ -1146,6 +1236,14 @@
           <div class="curriculum-head">
             <span>Course Lessons</span>
             <span id="courseAccessBadge">Preview Mode</span>
+          </div>
+          <div class="course-progress-wrap" id="courseProgressWrap">
+            <div class="course-progress-meta">
+              <span id="courseProgressText">0 of 0 completed</span>
+            </div>
+            <div class="course-progress-track">
+              <div class="course-progress-fill" id="courseProgressFill" style="width: 0%"></div>
+            </div>
           </div>
           <div class="curriculum-list" id="courseCurriculumList"></div>
         </div>

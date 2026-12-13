@@ -11,6 +11,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(ROOT_DIR, 'data');
 const DATA_PATH = path.join(DATA_DIR, 'siteData.json');
 const SECRETS_PATH = path.join(DATA_DIR, 'secrets.json');
 const COURSE_VIDEOS_DIR = path.join(DATA_DIR, 'course_videos');
+const COURSE_SHEETS_DIR = path.join(DATA_DIR, 'course_sheets');
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -18,6 +19,9 @@ function ensureDataDir() {
   }
   if (!fs.existsSync(COURSE_VIDEOS_DIR)) {
     fs.mkdirSync(COURSE_VIDEOS_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(COURSE_SHEETS_DIR)) {
+    fs.mkdirSync(COURSE_SHEETS_DIR, { recursive: true });
   }
   if (!fs.existsSync(DATA_PATH) && fs.existsSync(SEED_DATA_PATH)) {
     fs.copyFileSync(SEED_DATA_PATH, DATA_PATH);
@@ -66,6 +70,11 @@ const ALLOWED_VIDEO_EXTS = {
   '.m4v': 'video/mp4',
 };
 const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
+const ALLOWED_SHEET_EXTS = {
+  '.pdf': 'application/pdf',
+  '.txt': 'text/plain; charset=utf-8',
+};
+const MAX_SHEET_BYTES = 15 * 1024 * 1024;
 const ALLOWED_HEX_VARS = new Set([
   '--bg',
   '--bg-tint',
@@ -177,6 +186,38 @@ function getRazorpayStatus() {
   };
 }
 
+function signExternalStreamUrl(rawUrl) {
+  const str = String(rawUrl || '').trim();
+  if (!str) return '';
+  const bunnyKey = String(process.env.BUNNY_TOKEN_KEY || readSecrets().bunnyTokenKey || '').trim();
+  if (!bunnyKey) return str;
+  try {
+    const parsed = new URL(str);
+    if (!parsed.hostname.endsWith('.b-cdn.net') && !parsed.hostname.includes('bunny')) {
+      return str;
+    }
+    const expires = Math.floor(Date.now() / 1000) + 3 * 60 * 60;
+    const hashable = `${bunnyKey}${parsed.pathname}${expires}`;
+    const token = crypto.createHash('sha256').update(hashable).digest('base64url');
+    parsed.searchParams.set('token', token);
+    parsed.searchParams.set('expires', String(expires));
+    return parsed.toString();
+  } catch {
+    return str;
+  }
+}
+
+function hydrateUnlockedCourse(course) {
+  return {
+    ...course,
+    lessons: (course.lessons || []).map((lesson) => ({
+      ...lesson,
+      videoUrl: lesson.videoUrl ? signExternalStreamUrl(lesson.videoUrl) : lesson.videoUrl,
+      locked: false,
+    })),
+  };
+}
+
 function redactCourseForPublic(course) {
   const isFreeCourse = Number(course.priceInr || 0) <= 0;
   return {
@@ -184,7 +225,11 @@ function redactCourseForPublic(course) {
     lessons: (course.lessons || []).map((lesson) => {
       const unlocked = isFreeCourse || Boolean(lesson.isFreePreview);
       if (unlocked) {
-        return { ...lesson, locked: false };
+        return {
+          ...lesson,
+          videoUrl: lesson.videoUrl ? signExternalStreamUrl(lesson.videoUrl) : lesson.videoUrl,
+          locked: false,
+        };
       }
       return {
         id: lesson.id,
@@ -192,6 +237,7 @@ function redactCourseForPublic(course) {
         duration: lesson.duration,
         isFreePreview: false,
         sourceType: lesson.sourceType,
+        hasSheet: Boolean(lesson.sheetFile || lesson.tabSheet),
         locked: true,
       };
     }),
@@ -300,21 +346,36 @@ function streamProtectedVideo(req, res, filePath) {
 }
 
 function unlinkOrphanedVideos(beforeCourses, afterCourses) {
-  const stillUsed = new Set();
+  const stillUsedVideos = new Set();
+  const stillUsedSheets = new Set();
   (afterCourses || []).forEach((c) =>
     (c.lessons || []).forEach((l) => {
-      if (l.videoFile) stillUsed.add(path.basename(l.videoFile));
+      if (l.videoFile) stillUsedVideos.add(path.basename(l.videoFile));
+      if (l.sheetFile) stillUsedSheets.add(path.basename(l.sheetFile));
     })
   );
   (beforeCourses || []).forEach((c) =>
     (c.lessons || []).forEach((l) => {
       if (l.videoFile) {
         const base = path.basename(l.videoFile);
-        if (!stillUsed.has(base)) {
+        if (!stillUsedVideos.has(base)) {
           const target = path.join(COURSE_VIDEOS_DIR, base);
           if (fs.existsSync(target)) {
             try {
               fs.unlinkSync(target);
+            } catch {
+              // ignore cleanup errors
+            }
+          }
+        }
+      }
+      if (l.sheetFile) {
+        const baseSheet = path.basename(l.sheetFile);
+        if (!stillUsedSheets.has(baseSheet)) {
+          const targetSheet = path.join(COURSE_SHEETS_DIR, baseSheet);
+          if (fs.existsSync(targetSheet)) {
+            try {
+              fs.unlinkSync(targetSheet);
             } catch {
               // ignore cleanup errors
             }
@@ -433,6 +494,130 @@ function validateVideoHeader(filePath, ext) {
   } catch {
     return false;
   }
+}
+
+function validateSheetHeader(filePath, ext) {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(8);
+    const bytesRead = fs.readSync(fd, buf, 0, 8, 0);
+    fs.closeSync(fd);
+    if (ext === '.pdf') {
+      return bytesRead >= 4 && buf.slice(0, 4).toString('ascii') === '%PDF';
+    }
+    return bytesRead >= 1;
+  } catch {
+    return false;
+  }
+}
+
+function sendEmailReceipt(toEmail, subject, htmlBody) {
+  const to = String(toEmail || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return;
+  const secrets = readSecrets();
+  const apiKey = String(process.env.RESEND_API_KEY || secrets.resendApiKey || '').trim();
+  if (!apiKey) return;
+  const from = String(
+    process.env.RESEND_FROM_EMAIL || secrets.resendFromEmail || 'Future Guitarist <onboarding@resend.dev>'
+  ).trim();
+  fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ from, to: [to], subject, html: htmlBody }),
+  }).catch(() => {});
+}
+
+function escapeXmlHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function normalizePhoneOrEmail(raw) {
+  const s = String(raw || '').trim();
+  if (s.includes('@')) return s.toLowerCase();
+  const digits = s.replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+const youtubeFeedCache = { fetchedAt: 0, channelId: '', videos: [] };
+
+function decodeXmlEntities(text) {
+  return String(text || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function classifyYoutubeTitle(title) {
+  const t = String(title || '').toLowerCase();
+  const cats = [];
+  if (/bollywood|gulabi|pehle|janam|dil|sadda|kabhi|kbhi|rahat|rockstar/i.test(t)) cats.push('Bollywood');
+  if (/electric|solo|metallica|guns|bohemian|hotel california|misirlou|miserlou/i.test(t)) cats.push('Electric');
+  if (/fingerstyle|acoustic|elise|last of us|demon slayer|game of thrones|pirates/i.test(t)) cats.push('Acoustic');
+  if (/tab/i.test(t)) cats.push('Tabs');
+  return cats.length ? cats : ['Acoustic'];
+}
+
+function parseYoutubeRssXml(xmlText) {
+  const entries = [];
+  const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
+  let m;
+  while ((m = entryRegex.exec(String(xmlText || ''))) !== null) {
+    const block = m[1];
+    const vidMatch = block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/);
+    const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
+    if (!vidMatch || !titleMatch) continue;
+    const id = vidMatch[1].trim();
+    const title = decodeXmlEntities(titleMatch[1].trim());
+    if (!id || !title) continue;
+    entries.push({
+      id,
+      url: `https://www.youtube.com/watch?v=${id}`,
+      title,
+      duration: 'Cover',
+      categories: classifyYoutubeTitle(title),
+      tuning: 'Standard (E A D G B E)',
+      tab: '',
+    });
+  }
+  return entries;
+}
+
+async function fetchYoutubeChannelRss(youtubeUrl) {
+  const now = Date.now();
+  if (youtubeFeedCache.videos.length > 0 && now - youtubeFeedCache.fetchedAt < 6 * 60 * 60 * 1000) {
+    return youtubeFeedCache;
+  }
+  const targetUrl = String(youtubeUrl || 'https://www.youtube.com/@Futureguitarist').trim();
+  let channelId = youtubeFeedCache.channelId;
+  if (!channelId) {
+    const htmlRes = await fetch(targetUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; FutureGuitaristBot/1.0)' },
+    });
+    if (!htmlRes.ok) throw new Error(`YouTube channel fetch returned HTTP ${htmlRes.status}`);
+    const html = await htmlRes.text();
+    const chMatch =
+      html.match(/"externalId"\s*:\s*"(UC[a-zA-Z0-9_-]{20,})"/) ||
+      html.match(/channel_id=(UC[a-zA-Z0-9_-]{20,})/) ||
+      html.match(/itemprop="identifier"\s+content="(UC[a-zA-Z0-9_-]{20,})"/);
+    if (!chMatch) throw new Error('Could not resolve YouTube channel ID.');
+    channelId = chMatch[1];
+  }
+  const rssRes = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`);
+  if (!rssRes.ok) throw new Error(`YouTube RSS fetch returned HTTP ${rssRes.status}`);
+  const rssXml = await rssRes.text();
+  const parsed = parseYoutubeRssXml(rssXml);
+  youtubeFeedCache.channelId = channelId;
+  youtubeFeedCache.videos = parsed;
+  youtubeFeedCache.fetchedAt = now;
+  return youtubeFeedCache;
 }
 
 function notifyLead(kind, summaryText) {
@@ -587,7 +772,8 @@ function serveStatic(reqPath, res) {
   if (
     !resolved.startsWith(ROOT_DIR) ||
     resolved === SECRETS_PATH ||
-    resolved.startsWith(COURSE_VIDEOS_DIR)
+    resolved.startsWith(COURSE_VIDEOS_DIR) ||
+    resolved.startsWith(COURSE_SHEETS_DIR)
   ) {
     res.writeHead(403);
     res.end('Forbidden');
@@ -601,6 +787,19 @@ function serveStatic(reqPath, res) {
       return;
     }
     const ext = path.extname(resolved).toLowerCase();
+    if (cleanPath === '/index.html') {
+      const publicBase = String(process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+      if (publicBase) {
+        const htmlStr = content
+          .toString('utf8')
+          .replace(/__CANONICAL_ORIGIN__/g, publicBase);
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        });
+        return res.end(htmlStr);
+      }
+    }
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
@@ -615,7 +814,15 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, mode: 'node-json-sse', model: GEMINI_MODEL });
+      const persistentDisk = DATA_DIR !== path.join(ROOT_DIR, 'data') || !IS_PROD;
+      const emailConfigured = Boolean(process.env.RESEND_API_KEY || readSecrets().resendApiKey);
+      return sendJson(res, 200, {
+        ok: true,
+        mode: 'node-json-sse',
+        model: GEMINI_MODEL,
+        persistentDisk,
+        emailConfigured,
+      });
     }
 
     if (req.method === 'GET' && pathname === '/api/site') {
@@ -900,6 +1107,81 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Invalid video container header. Upload a genuine MP4/WebM/MOV file.' });
       }
       return sendJson(res, 201, { ok: true, videoFile: fileName, bytes: written });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/upload-sheet') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const rawName = String(req.headers['x-filename'] || 'practice-sheet.pdf');
+      const ext = path.extname(rawName).toLowerCase();
+      if (!ALLOWED_SHEET_EXTS[ext]) {
+        return sendJson(res, 400, { error: 'Unsupported practice sheet format. Upload PDF or TXT.' });
+      }
+      const contentLen = Number(req.headers['content-length'] || 0);
+      if (contentLen > MAX_SHEET_BYTES) {
+        return sendJson(res, 413, { error: 'Practice sheet exceeds 15 MB limit.' });
+      }
+      const fileName = `${crypto.randomUUID()}${ext}`;
+      const destPath = path.join(COURSE_SHEETS_DIR, fileName);
+      let written = 0;
+      let aborted = false;
+
+      await new Promise((resolve, reject) => {
+        const ws = fs.createWriteStream(destPath);
+        req.on('data', (chunk) => {
+          written += chunk.length;
+          if (written > MAX_SHEET_BYTES && !aborted) {
+            aborted = true;
+            ws.destroy();
+            fs.unlink(destPath, () => {});
+            reject(new Error('Practice sheet exceeds 15 MB limit.'));
+          }
+        });
+        req.on('error', (err) => {
+          ws.destroy();
+          fs.unlink(destPath, () => {});
+          reject(err);
+        });
+        ws.on('finish', () => {
+          if (!aborted) resolve();
+        });
+        ws.on('error', reject);
+        req.pipe(ws);
+      });
+
+      if (written === 0 || !validateSheetHeader(destPath, ext)) {
+        fs.unlink(destPath, () => {});
+        return sendJson(res, 400, { error: 'Invalid PDF or TXT practice sheet.' });
+      }
+      return sendJson(res, 201, { ok: true, sheetFile: fileName, bytes: written });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/sync-youtube') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      const current = readStore();
+      let rssEntries = [];
+      if (typeof body.rssXml === 'string' && body.rssXml.trim()) {
+        rssEntries = parseYoutubeRssXml(body.rssXml);
+      } else {
+        try {
+          const feed = await fetchYoutubeChannelRss(current.profile?.youtubeUrl);
+          rssEntries = feed.videos || [];
+        } catch (err) {
+          return sendJson(res, 502, { error: err.message || 'YouTube feed sync failed.' });
+        }
+      }
+      const existingIds = new Set((current.videos || []).map((v) => String(v.id || '').trim()));
+      const newOnes = rssEntries.filter((v) => v.id && !existingIds.has(v.id));
+      if (newOnes.length > 0) {
+        current.videos = [...newOnes, ...(current.videos || [])];
+        writeStore(current);
+        broadcastUpdate(toPublicSite(current));
+      }
+      return sendJson(res, 200, { ok: true, addedCount: newOnes.length, videos: current.videos });
     }
 
     if (req.method === 'POST' && pathname === '/api/admin/courses/save') {
@@ -1236,6 +1518,17 @@ const server = http.createServer(async (req, res) => {
       current.courseEnrollments = [paidEntry, ...(current.courseEnrollments || [])];
       writeStore(current);
       notifyLead('Paid Course', `${name} (${contact}) unlocked ${course.title} ₹${course.priceInr} · Code ${code}`);
+      sendEmailReceipt(
+        contact,
+        `Course Unlocked: ${course.title} (${code})`,
+        `<div style="font-family:sans-serif;line-height:1.6;color:#1c1915">
+          <h2>Welcome to Future Guitarist Studio</h2>
+          <p>Hi ${escapeXmlHtml(name)}, your enrollment in <strong>${escapeXmlHtml(course.title)}</strong> (₹${Number(course.priceInr || 0).toLocaleString('en-IN')}) is confirmed.</p>
+          <p><strong>Unlock Code (up to 2 devices):</strong> <code style="font-size:1.15em;padding:4px 8px;background:#f4eee4;border-radius:6px">${escapeXmlHtml(code)}</code></p>
+          <p>Order ID: ${escapeXmlHtml(orderId)}<br/>Payment ID: ${escapeXmlHtml(paymentId)}</p>
+          <p>Sh. Davinder Singh · Pracheen Kala Kendra Guitar Faculty, Sector 70, Mohali</p>
+        </div>`
+      );
 
       const token = signCourseToken(courseId, code, name, deviceId);
       return sendJson(res, 200, {
@@ -1244,10 +1537,7 @@ const server = http.createServer(async (req, res) => {
         courseToken: token,
         deviceId,
         studentLabel: `${name} · ${code}`,
-        course: {
-          ...course,
-          lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
-        },
+        course: hydrateUnlockedCourse(course),
       });
     }
 
@@ -1381,11 +1671,124 @@ const server = http.createServer(async (req, res) => {
         courseToken: token,
         deviceId,
         studentLabel: `${match.studentName || 'Student'} · ${match.code}`,
-        course: {
-          ...course,
-          lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
-        },
+        course: hydrateUnlockedCourse(course),
       });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/courses/recover') {
+      const ipKey = `recover:${getClientIp(req)}`;
+      const rate = checkAuthRateLimit(ipKey);
+      if (rate.blocked) {
+        return sendJson(res, 429, { error: `Too many recovery attempts. Try again in ${rate.retrySec}s.` });
+      }
+      const body = await readJsonBody(req);
+      const courseId = String(body.courseId || '').trim();
+      const contactNorm = normalizePhoneOrEmail(body.contact);
+      const refLast4 = String(body.paymentRefLast4 || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const deviceId = String(body.deviceId || '').trim().slice(0, 64) || crypto.randomUUID();
+
+      if (!courseId || !contactNorm || refLast4.length < 4) {
+        return sendJson(res, 400, {
+          error: 'Enter your booking phone/email and at least the last 4 characters of your Payment ID or Code.',
+        });
+      }
+
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      if (!course) {
+        return sendJson(res, 404, { error: 'Course not found' });
+      }
+
+      const candidates = (current.courseEnrollments || []).filter(
+        (enr) =>
+          enr.courseId === courseId &&
+          normalizePhoneOrEmail(enr.contact) === contactNorm &&
+          enr.accessCode
+      );
+      const matchedEnr = candidates.find((enr) => {
+        const paySuffix = String(enr.razorpayPaymentId || '').toUpperCase().slice(-4);
+        const orderSuffix = String(enr.razorpayOrderId || '').toUpperCase().slice(-4);
+        const codeSuffix = String(enr.accessCode || '').toUpperCase().slice(-4);
+        return (
+          (paySuffix && paySuffix === refLast4.slice(-4)) ||
+          (orderSuffix && orderSuffix === refLast4.slice(-4)) ||
+          (codeSuffix && codeSuffix === refLast4.slice(-4))
+        );
+      });
+
+      if (!matchedEnr) {
+        recordAuthFailure(ipKey);
+        return sendJson(res, 403, { error: 'No matching purchase found for those details.' });
+      }
+      if (matchedEnr.status === 'refunded') {
+        return sendJson(res, 403, { error: 'This enrollment was refunded and access has been revoked.' });
+      }
+
+      const codeObj = (current.courseCodes || []).find(
+        (c) => c.code.toUpperCase() === matchedEnr.accessCode.toUpperCase()
+      );
+      if (!codeObj) {
+        return sendJson(res, 403, { error: 'Access code is no longer active. Contact Davinder on WhatsApp.' });
+      }
+
+      const maxDevices = Number(codeObj.maxDevices || 2);
+      const redemptions = Array.isArray(codeObj.redemptions) ? codeObj.redemptions : [];
+      if (!redemptions.includes(deviceId)) {
+        if (redemptions.length >= maxDevices) {
+          return sendJson(res, 403, {
+            error: `This code reached its ${maxDevices}-device limit. Contact Davinder to reset a device.`,
+          });
+        }
+        codeObj.redemptions = [...redemptions, deviceId];
+        writeStore(current);
+      }
+
+      authAttempts.delete(ipKey);
+      const token = signCourseToken(courseId, codeObj.code, codeObj.studentName || matchedEnr.name || 'Student', deviceId);
+      notifyLead('Code Recovered', `${matchedEnr.name} recovered ${codeObj.code} for ${course.title}`);
+      return sendJson(res, 200, {
+        ok: true,
+        accessCode: codeObj.code,
+        courseToken: token,
+        deviceId,
+        studentLabel: `${codeObj.studentName || matchedEnr.name || 'Student'} · ${codeObj.code}`,
+        course: hydrateUnlockedCourse(course),
+      });
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/api/courses/sheet/')) {
+      const rest = pathname.slice('/api/courses/sheet/'.length).split('/');
+      const [courseId, lessonId] = rest;
+      if (!courseId || !lessonId) {
+        return sendJson(res, 400, { error: 'Invalid sheet URL' });
+      }
+      const current = readStore();
+      const course = (current.courses || []).find((c) => c.id === courseId);
+      const lesson = course ? (course.lessons || []).find((l) => l.id === lessonId) : null;
+      if (!course || !lesson || !lesson.sheetFile) {
+        return sendJson(res, 404, { error: 'Practice sheet not found' });
+      }
+      const token = req.headers['x-course-token'] || url.searchParams.get('token') || '';
+      const isAllowed =
+        Number(course.priceInr || 0) <= 0 ||
+        Boolean(lesson.isFreePreview) ||
+        verifyToken(req.headers.authorization) ||
+        Boolean(verifyCourseToken(token, courseId, current.courseCodes));
+      if (!isAllowed) {
+        return sendJson(res, 403, { error: 'Purchase or unlock this course to open practice sheets.' });
+      }
+      const safeFile = path.basename(lesson.sheetFile);
+      const targetPath = path.join(COURSE_SHEETS_DIR, safeFile);
+      if (!fs.existsSync(targetPath)) {
+        return sendJson(res, 404, { error: 'Practice sheet file missing' });
+      }
+      const ext = path.extname(safeFile).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': ALLOWED_SHEET_EXTS[ext] || 'application/octet-stream',
+        'Content-Disposition': `inline; filename="${safeFile}"`,
+        'Cache-Control': 'no-store',
+      });
+      return fs.createReadStream(targetPath).pipe(res);
     }
 
     if (req.method === 'GET' && pathname.startsWith('/api/courses/stream/')) {
@@ -1432,10 +1835,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         unlocked: true,
         studentLabel: verifiedStudent ? `${verifiedStudent.studentName} · ${verifiedStudent.code}` : '',
-        course: {
-          ...course,
-          lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
-        },
+        course: hydrateUnlockedCourse(course),
       });
     }
 
@@ -1472,6 +1872,15 @@ const server = http.createServer(async (req, res) => {
       writeStore(current);
       broadcastUpdate(toPublicSite(current));
       notifyLead('New Booking', `${entry.name} (${entry.contact}) · ${entry.sessionType} · ${dayLabel} ${slotLabel} IST`);
+      sendEmailReceipt(
+        entry.contact,
+        `Slot Confirmed: ${entry.sessionType} (${dayLabel})`,
+        `<div style="font-family:sans-serif;line-height:1.6;color:#1c1915">
+          <h2>Trial / Class Slot Reserved</h2>
+          <p>Hi ${escapeXmlHtml(entry.name)}, your booking with <strong>Sh. Davinder Singh (@Futureguitarist)</strong> is reserved.</p>
+          <p><strong>Session:</strong> ${escapeXmlHtml(entry.sessionType)} (${entry.duration} min)<br/><strong>When:</strong> ${escapeXmlHtml(dayLabel)} at ${escapeXmlHtml(slotLabel)} IST<br/><strong>Location:</strong> Sector 70, Mohali / Zoom or Meet</p>
+        </div>`
+      );
       return sendJson(res, 201, { ok: true, inquiry: entry });
     }
 
@@ -1504,16 +1913,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/robots.txt') {
+      const publicBase = String(process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
       const host = req.headers.host || '127.0.0.1:8787';
       const proto = req.headers['x-forwarded-proto'] || 'http';
+      const base = publicBase || `${proto}://${host}`;
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end(`User-agent: *\nAllow: /\nDisallow: /api/admin/\nSitemap: ${proto}://${host}/sitemap.xml\n`);
+      return res.end(`User-agent: *\nAllow: /\nDisallow: /api/admin/\nSitemap: ${base}/sitemap.xml\n`);
     }
 
     if (req.method === 'GET' && pathname === '/sitemap.xml') {
+      const publicBase = String(process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
       const host = req.headers.host || '127.0.0.1:8787';
       const proto = req.headers['x-forwarded-proto'] || 'http';
-      const base = `${proto}://${host}`;
+      const base = publicBase || `${proto}://${host}`;
       const xml = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

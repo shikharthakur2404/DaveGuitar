@@ -445,3 +445,136 @@ test('Order/payment IDs persistence, POST /api/admin/refund revocation, refund.p
     srv.stop();
   }
 });
+
+test('Practice sheets PDF auth, Bunny HLS URL signing, code recovery & YouTube RSS sync', async () => {
+  const srv = await startTestServer({ BUNNY_TOKEN_KEY: 'bunny-test-secret-123' });
+  try {
+    const { token } = await fetch(`${srv.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-pass-9090' }),
+    }).then((r) => r.json());
+
+    const badSheet = await fetch(`${srv.base}/api/admin/upload-sheet`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'X-Filename': 'bad.pdf' },
+      body: Buffer.from('not-a-pdf-header'),
+    });
+    assert.equal(badSheet.status, 400);
+
+    const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF\n');
+    const okSheet = await fetch(`${srv.base}/api/admin/upload-sheet`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'X-Filename': 'tabs.pdf' },
+      body: pdfBytes,
+    }).then((r) => r.json());
+    assert.equal(okSheet.ok, true);
+    assert.ok(okSheet.sheetFile.endsWith('.pdf'));
+
+    const site = await fetch(`${srv.base}/api/site`).then((r) => r.json());
+    const courses = site.courses;
+    courses[0].lessons.push({
+      id: 'paid-hls-sheet',
+      title: 'Paid HLS Lesson + PDF',
+      duration: '8:10',
+      isFreePreview: false,
+      sourceType: 'hls',
+      videoUrl: 'https://vz-demo.b-cdn.net/abc-123/playlist.m3u8',
+      sheetFile: okSheet.sheetFile,
+      tabSheet: 'e|--0--2--3--|',
+    });
+    await fetch(`${srv.base}/api/admin/courses/save`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courses }),
+    });
+
+    const pubSite = await fetch(`${srv.base}/api/site`).then((r) => r.json());
+    const lockedLesson = pubSite.courses[0].lessons.find((l) => l.id === 'paid-hls-sheet');
+    assert.equal(lockedLesson.locked, true);
+    assert.equal(lockedLesson.videoUrl, undefined);
+    assert.equal(lockedLesson.sheetFile, undefined);
+    assert.equal(lockedLesson.tabSheet, undefined);
+
+    const lockedSheetRes = await fetch(`${srv.base}/api/courses/sheet/beginner-guitar/paid-hls-sheet`);
+    assert.equal(lockedSheetRes.status, 403);
+
+    const orderId = 'order_rec_999';
+    const paymentId = 'pay_rec_7788';
+    const sig = crypto
+      .createHmac('sha256', 'rzp_secret_abcdef')
+      .update(`${orderId}|${paymentId}`)
+      .digest('hex');
+
+    const vRes = await fetch(`${srv.base}/api/courses/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        razorpay_signature: sig,
+        name: 'Neha',
+        contact: '+919876001122',
+        deviceId: 'dev-neha-1',
+      }),
+    }).then((r) => r.json());
+    assert.equal(vRes.ok, true);
+
+    const badRecover = await fetch(`${srv.base}/api/courses/recover`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        contact: '9876001122',
+        paymentRefLast4: '0000',
+        deviceId: 'dev-neha-2',
+      }),
+    });
+    assert.equal(badRecover.status, 403);
+
+    const goodRecover = await fetch(`${srv.base}/api/courses/recover`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        contact: '9876001122',
+        paymentRefLast4: '7788',
+        deviceId: 'dev-neha-2',
+      }),
+    }).then((r) => r.json());
+    assert.equal(goodRecover.ok, true);
+    assert.equal(goodRecover.accessCode, vRes.accessCode);
+    const unlockedHls = goodRecover.course.lessons.find((l) => l.id === 'paid-hls-sheet');
+    assert.ok(unlockedHls.videoUrl.includes('token='));
+    assert.ok(unlockedHls.videoUrl.includes('expires='));
+
+    const okSheetRes = await fetch(
+      `${srv.base}/api/courses/sheet/beginner-guitar/paid-hls-sheet?token=${encodeURIComponent(goodRecover.courseToken)}`
+    );
+    assert.equal(okSheetRes.status, 200);
+    assert.equal(okSheetRes.headers.get('content-type'), 'application/pdf');
+
+    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+        <entry>
+          <yt:videoId>xyz98765432</yt:videoId>
+          <title>Sadda Haq Electric Guitar Cover Tabs</title>
+        </entry>
+        <entry>
+          <yt:videoId>${pubSite.videos[0].id}</yt:videoId>
+          <title>Duplicate Existing Cover</title>
+        </entry>
+      </feed>`;
+    const sync1 = await fetch(`${srv.base}/api/admin/sync-youtube`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rssXml }),
+    }).then((r) => r.json());
+    assert.equal(sync1.ok, true);
+    assert.equal(sync1.addedCount, 1);
+    assert.equal(sync1.videos[0].id, 'xyz98765432');
+  } finally {
+    srv.stop();
+  }
+});

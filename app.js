@@ -103,6 +103,13 @@ const PA_COPY = {
   ctaSecondary: 'ਕਵਰਜ਼ ਦੇਖੋ',
   listenHeading: 'ਚੋਣਵੇਂ ਗਿਟਾਰ ਕਵਰਜ਼',
   coursesHeading: 'ਗਿਟਾਰ ਕੋਰਸ',
+  coursesSub: 'ਦਵਿੰਦਰ ਵੱਲੋਂ ਰਿਕਾਰਡ ਕੀਤੇ ਸ਼ੁਰੂਆਤੀ ਤੇ ਐਡਵਾਂਸਡ ਵੀਡੀਓ ਸਬਕ: ਪਹਿਲਾ ਸਬਕ ਮੁਫ਼ਤ ਦੇਖੋ, ਫਿਰ ਪੂਰਾ ਕੋਰਸ ਖੋਲ੍ਹੋ।',
+  trust1: 'ਪਹਿਲਾ ਸਬਕ ਮੁਫ਼ਤ ਦੇਖੋ',
+  trust2: 'Sec 70 / Zoom ਲਾਈਵ ਸੈਸ਼ਨ ਸ਼ਾਮਲ',
+  trust3: 'ਪ੍ਰੈਕਟਿਸ ਟੈਬਸ ਤੇ WhatsApp ਮਦਦ',
+  pathSub: 'ਪੱਕਾ ਨਹੀਂ ਕਿੱਥੋਂ ਸ਼ੁਰੂ ਕਰੀਏ?',
+  pathTitle: 'ਆਪਣਾ ਗਿਟਾਰ ਰਸਤਾ ਚੁਣੋ',
+  faqHeading: 'ਆਮ ਸਵਾਲ: ਫੀਸ, ਟ੍ਰਾਇਲ ਅਤੇ ਇਮਤਿਹਾਨ',
   classesHeading: 'ਤਜਰਬਾ ਅਤੇ ਕਲਾਸਾਂ',
   contactHeading: 'ਕਾਲ ਜਾਂ ਟ੍ਰਾਇਲ ਕਲਾਸ ਬੁੱਕ ਕਰੋ',
   confirmBtn: 'ਸਲਾਟ ਪੱਕਾ ਕਰੋ',
@@ -232,6 +239,8 @@ const adminVideoCount = document.getElementById('adminVideoCount');
 const addClassForm = document.getElementById('addClassForm');
 const adminClassesList = document.getElementById('adminClassesList');
 const adminPhoneInput = document.getElementById('adminPhoneInput');
+const adminEmailInput = document.getElementById('adminEmailInput');
+const adminSetupAlert = document.getElementById('adminSetupAlert');
 const adminLocationInput = document.getElementById('adminLocationInput');
 const adminTricityInput = document.getElementById('adminTricityInput');
 const adminHeadlineInput = document.getElementById('adminHeadlineInput');
@@ -240,6 +249,10 @@ const saveAdminAllBtn = document.getElementById('saveAdminAllBtn');
 const adminSaveStatus = document.getElementById('adminSaveStatus');
 const adminInboxList = document.getElementById('adminInboxList');
 const inboxCount = document.getElementById('inboxCount');
+const syncYoutubeBtn = document.getElementById('syncYoutubeBtn');
+const syncYoutubeStatus = document.getElementById('syncYoutubeStatus');
+const exportEnrollmentsCsvBtn = document.getElementById('exportEnrollmentsCsvBtn');
+const exportInboxCsvBtn = document.getElementById('exportInboxCsvBtn');
 
 // AI Studio DOM
 const aiQuotaBadge = document.getElementById('aiQuotaBadge');
@@ -280,6 +293,17 @@ const upiPayLinkBtn = document.getElementById('upiPayLinkBtn');
 const coursePayLinkBtn = document.getElementById('coursePayLinkBtn');
 const courseAccessBadge = document.getElementById('courseAccessBadge');
 const courseCurriculumList = document.getElementById('courseCurriculumList');
+const courseProgressText = document.getElementById('courseProgressText');
+const courseProgressFill = document.getElementById('courseProgressFill');
+const markLessonDoneBtn = document.getElementById('markLessonDoneBtn');
+const lessonSheetBox = document.getElementById('lessonSheetBox');
+const lessonSheetPre = document.getElementById('lessonSheetPre');
+const lessonSheetDownload = document.getElementById('lessonSheetDownload');
+const toggleRecoverCodeBtn = document.getElementById('toggleRecoverCodeBtn');
+const recoverCodeForm = document.getElementById('recoverCodeForm');
+const recoverContactInput = document.getElementById('recoverContactInput');
+const recoverLast4Input = document.getElementById('recoverLast4Input');
+const recoverStatus = document.getElementById('recoverStatus');
 
 // Admin Payments & Sales DOM
 const razorpayStatusBadge = document.getElementById('razorpayStatusBadge');
@@ -300,6 +324,9 @@ const lessonDurationInput = document.getElementById('lessonDurationInput');
 const lessonAccessSelect = document.getElementById('lessonAccessSelect');
 const lessonFileInput = document.getElementById('lessonFileInput');
 const lessonYoutubeInput = document.getElementById('lessonYoutubeInput');
+const lessonExternalUrlInput = document.getElementById('lessonExternalUrlInput');
+const lessonSheetFileInput = document.getElementById('lessonSheetFileInput');
+const lessonTabSheetInput = document.getElementById('lessonTabSheetInput');
 const uploadLessonBtn = document.getElementById('uploadLessonBtn');
 const uploadProgressWrap = document.getElementById('uploadProgressWrap');
 const uploadProgressBar = document.getElementById('uploadProgressBar');
@@ -433,6 +460,20 @@ function applyCopyAndLanguage() {
   listenHeading.textContent = isPa ? PA_COPY.listenHeading : 'Selected Performances';
   const coursesHeadEl = document.getElementById('coursesHeading');
   if (coursesHeadEl) coursesHeadEl.textContent = isPa ? PA_COPY.coursesHeading : 'Structured Guitar Courses';
+  const coursesSubEl = document.getElementById('coursesSub');
+  if (coursesSubEl) coursesSubEl.textContent = isPa ? PA_COPY.coursesSub : 'Self-paced beginner and advanced video lessons recorded by Davinder: watch Lesson 1 free, then unlock the full course.';
+  const trust1Label = document.querySelector('#trustItem1 .trust-label');
+  const trust2Label = document.querySelector('#trustItem2 .trust-label');
+  const trust3Label = document.querySelector('#trustItem3 .trust-label');
+  if (trust1Label) trust1Label.textContent = isPa ? PA_COPY.trust1 : 'Free Lesson 1 Preview';
+  if (trust2Label) trust2Label.textContent = isPa ? PA_COPY.trust2 : 'Includes Free Sec 70 / Zoom Check-In Class';
+  if (trust3Label) trust3Label.textContent = isPa ? PA_COPY.trust3 : 'Practice Tabs & Direct WhatsApp Support';
+  const pathSubEl = document.getElementById('pathSub');
+  const pathTitleEl = document.getElementById('pathTitle');
+  const faqHeadEl = document.getElementById('faqHeading');
+  if (pathSubEl) pathSubEl.textContent = isPa ? PA_COPY.pathSub : 'Not sure where to start?';
+  if (pathTitleEl) pathTitleEl.textContent = isPa ? PA_COPY.pathTitle : 'Find Your Guitar Path';
+  if (faqHeadEl) faqHeadEl.textContent = isPa ? PA_COPY.faqHeading : 'Quick Answers: Fees, Trials & Exams';
   classesHeading.textContent = isPa ? PA_COPY.classesHeading : 'Experience & Classes';
   contactHeading.textContent = isPa ? PA_COPY.contactHeading : 'Book a Call or Trial Class';
   if (confirmBookingBtn) confirmBookingBtn.textContent = isPa ? PA_COPY.confirmBtn : 'Confirm Slot';
@@ -763,6 +804,51 @@ function renderPublicSite() {
   updateLiveCallStatus();
 }
 
+const COURSE_PROGRESS_KEY = 'fgCourseProgress';
+
+function getCourseProgressMap() {
+  try {
+    return JSON.parse(localStorage.getItem(COURSE_PROGRESS_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function getCourseCompletedSet(courseId) {
+  const map = getCourseProgressMap();
+  return new Set(Array.isArray(map[courseId]) ? map[courseId] : []);
+}
+
+function setLessonCompleted(courseId, lessonId, completed) {
+  try {
+    const map = getCourseProgressMap();
+    const set = new Set(Array.isArray(map[courseId]) ? map[courseId] : []);
+    if (completed) set.add(lessonId);
+    else set.delete(lessonId);
+    map[courseId] = [...set];
+    localStorage.setItem(COURSE_PROGRESS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function downloadCsvFile(filename, headers, rows) {
+  const escapeCell = (val) => {
+    const s = String(val ?? '').replace(/\r?\n/g, ' ');
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const lines = [
+    headers.map(escapeCell).join(','),
+    ...rows.map((r) => r.map(escapeCell).join(',')),
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 /* ---------- Courses & Paid Video Modal ---------- */
 function getCourseTokens() {
   try {
@@ -841,10 +927,14 @@ function renderCourses() {
           ? '+ 2 Free Sec 70 / Zoom Classes'
           : '+ 1 Free Sec 70 / Zoom Class';
 
+      const completedSet = getCourseCompletedSet(course.id);
+      const completedCount = lessons.filter((l) => completedSet.has(l.id)).length;
+      const pctDone = lessons.length > 0 ? Math.round((completedCount / lessons.length) * 100) : 0;
+
       return `
         <article class="course-card">
           <div class="course-card-top">
-            <span class="course-level">${course.level || 'Course'} &middot; ${lessons.length} lessons</span>
+            <span class="course-level">${course.level || 'Course'} &middot; ${lessons.length} lessons${completedCount > 0 ? ` &middot; ${pctDone}% done` : ''}</span>
             <span class="course-price">${priceLabel}</span>
           </div>
           <h3>${course.title}</h3>
@@ -929,6 +1019,12 @@ function renderCourseModal() {
   courseModalTitle.textContent = course.title;
   courseAccessBadge.textContent = unlocked ? 'Full Access' : 'Preview Mode';
 
+  const completedSet = getCourseCompletedSet(course.id);
+  const completedCount = lessons.filter((l) => completedSet.has(l.id)).length;
+  const pctDone = lessons.length > 0 ? Math.round((completedCount / lessons.length) * 100) : 0;
+  if (courseProgressText) courseProgressText.textContent = `${completedCount} of ${lessons.length} completed (${pctDone}%)`;
+  if (courseProgressFill) courseProgressFill.style.width = `${pctDone}%`;
+
   if (course.paymentLink) {
     coursePayLinkBtn.href = course.paymentLink;
     coursePayLinkBtn.hidden = false;
@@ -973,11 +1069,40 @@ function renderCourseModal() {
     courseLessonMeta.textContent = `${lesson.duration || ''} · ${lesson.isFreePreview ? 'Free Preview' : unlocked ? 'Unlocked' : 'Paid Lesson'}`;
 
     const isLocked = lesson.locked && !unlocked;
+    const hasAccessToLesson = !isLocked;
+    if (markLessonDoneBtn) {
+      markLessonDoneBtn.hidden = !hasAccessToLesson;
+      const isDone = completedSet.has(lesson.id);
+      markLessonDoneBtn.textContent = isDone ? 'Completed' : 'Mark Completed';
+      markLessonDoneBtn.classList.toggle('active', isDone);
+    }
+    if (lessonSheetBox) {
+      const sheetText = String(lesson.tabSheet || '').trim();
+      const hasSheetFile = Boolean(lesson.sheetFile);
+      if (hasAccessToLesson && (sheetText || hasSheetFile)) {
+        lessonSheetBox.hidden = false;
+        if (lessonSheetPre) {
+          lessonSheetPre.hidden = !sheetText;
+          lessonSheetPre.textContent = sheetText;
+        }
+        if (lessonSheetDownload) {
+          if (hasSheetFile) {
+            lessonSheetDownload.hidden = false;
+            lessonSheetDownload.href = `/api/courses/sheet/${encodeURIComponent(course.id)}/${encodeURIComponent(lesson.id)}?token=${encodeURIComponent(token || '')}`;
+          } else {
+            lessonSheetDownload.hidden = true;
+          }
+        }
+      } else {
+        lessonSheetBox.hidden = true;
+      }
+    }
+
     if (isLocked) {
       courseVideoMount.innerHTML = `
         <div class="locked-frame">
           <h4>Lesson Locked</h4>
-          <p>This lesson is part of ${course.title} (${formatPriceInr(course.priceInr)}). Enter your access code or request enrollment below.</p>
+          <p>This lesson is part of ${escHtml(course.title)} (${formatPriceInr(course.priceInr)}). Enter your access code or request enrollment below.</p>
         </div>
       `;
       coursePaywall.hidden = false;
@@ -991,6 +1116,7 @@ function renderCourseModal() {
         const streamSrc = `/api/courses/stream/${encodeURIComponent(course.id)}/${encodeURIComponent(lesson.id)}?token=${encodeURIComponent(token || '')}`;
         courseVideoMount.innerHTML = `
           <video
+            id="activeCourseVideoEl"
             controls
             controlsList="nodownload noplaybackrate"
             disablePictureInPicture
@@ -1001,11 +1127,25 @@ function renderCourseModal() {
           ></video>
           ${watermarkHtml}
         `;
+      } else if ((lesson.sourceType === 'hls' || lesson.sourceType === 'url') && lesson.videoUrl) {
+        courseVideoMount.innerHTML = `
+          <video
+            id="activeCourseVideoEl"
+            controls
+            controlsList="nodownload noplaybackrate"
+            disablePictureInPicture
+            oncontextmenu="return false;"
+            playsinline
+            preload="metadata"
+            src="${escHtml(lesson.videoUrl)}"
+          ></video>
+          ${watermarkHtml}
+        `;
       } else if (lesson.youtubeId) {
         courseVideoMount.innerHTML = `
           <iframe
-            src="https://www.youtube-nocookie.com/embed/${lesson.youtubeId}?rel=0"
-            title="${lesson.title.replace(/"/g, '&quot;')}"
+            src="https://www.youtube-nocookie.com/embed/${escHtml(lesson.youtubeId)}?rel=0"
+            title="${escHtml(lesson.title)}"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowfullscreen
           ></iframe>
@@ -1014,22 +1154,31 @@ function renderCourseModal() {
       } else {
         courseVideoMount.innerHTML = '<div class="slot-empty">Lesson video missing.</div>';
       }
+      const videoEl = document.getElementById('activeCourseVideoEl');
+      if (videoEl) {
+        videoEl.addEventListener('ended', () => {
+          setLessonCompleted(course.id, lesson.id, true);
+          renderCourseModal();
+          renderCourses();
+        });
+      }
     }
   }
 
   courseCurriculumList.innerHTML = lessons
     .map((item) => {
       const isActive = item.id === activeCourseLessonId ? ' is-active' : '';
+      const isDone = completedSet.has(item.id);
       const statusTxt = item.isFreePreview
         ? 'Free'
         : unlocked || !item.locked
           ? 'Unlocked'
           : 'Locked';
       return `
-        <button type="button" class="lesson-row${isActive}" data-lesson-id="${item.id}">
+        <button type="button" class="lesson-row${isActive}${isDone ? ' is-done' : ''}" data-lesson-id="${escHtml(item.id)}">
           <span>
-            <span class="lesson-row-title">${item.title}</span>
-            <span class="lesson-row-meta">${item.duration || ''} · ${statusTxt}</span>
+            <span class="lesson-row-title">${isDone ? '[Done] ' : ''}${escHtml(item.title)}</span>
+            <span class="lesson-row-meta">${escHtml(item.duration || '')} · ${statusTxt}${item.sheetFile || item.tabSheet ? ' · Tab/Sheet' : ''}</span>
           </span>
         </button>
       `;
@@ -1046,6 +1195,66 @@ function renderCourseModal() {
 
 if (closeCourseModalBtn) closeCourseModalBtn.addEventListener('click', closeCourseModal);
 if (courseModalBackdrop) courseModalBackdrop.addEventListener('click', closeCourseModal);
+
+if (markLessonDoneBtn) {
+  markLessonDoneBtn.addEventListener('click', () => {
+    if (!activeCourseModalData || !activeCourseLessonId) return;
+    const cid = activeCourseModalData.course.id;
+    const set = getCourseCompletedSet(cid);
+    const nextDone = !set.has(activeCourseLessonId);
+    setLessonCompleted(cid, activeCourseLessonId, nextDone);
+    renderCourseModal();
+    renderCourses();
+  });
+}
+
+if (toggleRecoverCodeBtn && recoverCodeForm) {
+  toggleRecoverCodeBtn.addEventListener('click', () => {
+    recoverCodeForm.hidden = !recoverCodeForm.hidden;
+    if (recoverStatus) recoverStatus.textContent = '';
+  });
+}
+
+if (recoverCodeForm) {
+  recoverCodeForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!activeCourseModalData || !serverOnline) return;
+    const contact = recoverContactInput.value.trim();
+    const paymentRefLast4 = recoverLast4Input.value.trim();
+    if (!contact || paymentRefLast4.length < 4) return;
+    recoverStatus.textContent = 'Checking records...';
+    try {
+      const res = await fetch('/api/courses/recover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: activeCourseModalData.course.id,
+          contact,
+          paymentRefLast4,
+          deviceId: getOrCreateDeviceId(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        recoverStatus.textContent = data.error || 'Recovery failed.';
+        return;
+      }
+      saveCourseToken(activeCourseModalData.course.id, data.courseToken);
+      activeCourseModalData = {
+        course: data.course,
+        unlocked: true,
+        token: data.courseToken,
+        studentLabel: data.studentLabel || data.accessCode,
+      };
+      recoverCodeForm.reset();
+      recoverStatus.textContent = `Recovered code ${data.accessCode}. Course unlocked!`;
+      renderCourses();
+      renderCourseModal();
+    } catch {
+      recoverStatus.textContent = 'Network error during code recovery.';
+    }
+  });
+}
 
 if (redeemCodeForm) {
   redeemCodeForm.addEventListener('submit', async (event) => {
@@ -1540,9 +1749,15 @@ function renderAdminClasses() {
 function renderAdminHoursAndProfile() {
   const p = siteState.profile || {};
   adminPhoneInput.value = p.phone || '';
+  if (adminEmailInput) adminEmailInput.value = p.email || '';
   adminLocationInput.value = p.locationText || '';
   adminTricityInput.value = p.tricityNote || '';
   adminHeadlineInput.value = p.headline || '';
+  if (adminSetupAlert) {
+    const missingContact = !(p.phone || '').trim();
+    const missingPay = !siteState.razorpayEnabled && !(p.upiId || '').trim();
+    adminSetupAlert.hidden = !(missingContact || missingPay);
+  }
 
   const order = [1, 2, 3, 4, 5, 6, 0];
   adminHoursTable.innerHTML = order
@@ -2037,6 +2252,21 @@ function uploadVideoFileWithProgress(file) {
   });
 }
 
+async function uploadSheetFile(file) {
+  const res = await fetch('/api/admin/upload-sheet', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${getToken()}`,
+      'X-Filename': file.name,
+      'Content-Type': 'application/octet-stream',
+    },
+    body: file,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Sheet upload failed.');
+  return data;
+}
+
 if (uploadLessonForm) {
   uploadLessonForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -2046,10 +2276,13 @@ if (uploadLessonForm) {
     const isFreePreview = lessonAccessSelect.value === 'free';
     const file = lessonFileInput.files[0];
     const ytInput = lessonYoutubeInput.value.trim();
+    const externalUrl = lessonExternalUrlInput ? lessonExternalUrlInput.value.trim() : '';
+    const sheetFile = lessonSheetFileInput ? lessonSheetFileInput.files[0] : null;
+    const tabSheet = lessonTabSheetInput ? lessonTabSheetInput.value.trim() : '';
 
     if (!courseId || !title) return;
-    if (!file && !ytInput) {
-      uploadLessonStatus.textContent = 'Select a video file to upload or paste a YouTube URL.';
+    if (!file && !ytInput && !externalUrl) {
+      uploadLessonStatus.textContent = 'Select a video file, YouTube URL, or external HLS/MP4 stream URL.';
       return;
     }
 
@@ -2065,6 +2298,9 @@ if (uploadLessonForm) {
         sourceType: 'youtube',
         youtubeId: '',
         videoFile: '',
+        videoUrl: '',
+        sheetFile: '',
+        tabSheet,
       };
 
       if (file) {
@@ -2077,8 +2313,20 @@ if (uploadLessonForm) {
         const uploaded = await uploadVideoFileWithProgress(file);
         lessonPayload.sourceType = 'upload';
         lessonPayload.videoFile = uploaded.videoFile;
+      } else if (externalUrl) {
+        lessonPayload.sourceType = /\.m3u8(\?|$)/i.test(externalUrl) ? 'hls' : 'url';
+        lessonPayload.videoUrl = externalUrl;
       } else {
         lessonPayload.youtubeId = extractYouTubeId(ytInput);
+      }
+
+      if (sheetFile) {
+        if (!serverOnline || !getToken()) {
+          throw new Error('Node server must be running to upload practice sheets.');
+        }
+        uploadLessonStatus.textContent = `Uploading practice sheet ${sheetFile.name}...`;
+        const uploadedSheet = await uploadSheetFile(sheetFile);
+        lessonPayload.sheetFile = uploadedSheet.sheetFile;
       }
 
       const courses = structuredClone(adminFullData?.courses || siteState.courses || []);
@@ -2451,6 +2699,7 @@ saveAdminAllBtn.addEventListener('click', async () => {
   const nextProfile = {
     ...(siteState.profile || {}),
     phone: adminPhoneInput.value.trim(),
+    email: adminEmailInput ? adminEmailInput.value.trim() : (siteState.profile?.email || ''),
     locationText: adminLocationInput.value.trim(),
     tricityNote: adminTricityInput.value.trim(),
     headline: adminHeadlineInput.value.trim(),
@@ -2495,6 +2744,84 @@ adminInboxList.addEventListener('click', async (event) => {
   }
   renderAdminInbox();
 });
+
+if (syncYoutubeBtn) {
+  syncYoutubeBtn.addEventListener('click', async () => {
+    if (!serverOnline || !getToken()) return;
+    syncYoutubeBtn.disabled = true;
+    if (syncYoutubeStatus) syncYoutubeStatus.textContent = 'Checking @Futureguitarist feed...';
+    try {
+      const res = await fetch('/api/admin/sync-youtube', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: '{}',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (syncYoutubeStatus) syncYoutubeStatus.textContent = data.error || 'Could not sync YouTube feed.';
+      } else {
+        siteState.videos = data.videos;
+        renderAdminVideos();
+        renderPlaylist();
+        if (syncYoutubeStatus) {
+          syncYoutubeStatus.textContent =
+            data.addedCount > 0
+              ? `Synced ${data.addedCount} new video(s) from YouTube!`
+              : 'All latest videos are already synced.';
+        }
+      }
+    } catch {
+      if (syncYoutubeStatus) syncYoutubeStatus.textContent = 'Network error checking YouTube RSS.';
+    } finally {
+      syncYoutubeBtn.disabled = false;
+    }
+  });
+}
+
+if (exportEnrollmentsCsvBtn) {
+  exportEnrollmentsCsvBtn.addEventListener('click', () => {
+    const list = adminFullData?.courseEnrollments || [];
+    downloadCsvFile(
+      `future-guitarist-sales-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Date', 'Student Name', 'Contact', 'Course', 'Amount INR', 'Method', 'Order ID', 'Payment ID', 'Access Code', 'Status', 'Refund ID'],
+      list.map((e) => [
+        e.createdAt || '',
+        e.name || '',
+        e.contact || '',
+        e.courseTitle || e.courseId || '',
+        e.priceInr || 0,
+        e.paymentMethod || '',
+        e.razorpayOrderId || '',
+        e.razorpayPaymentId || '',
+        e.accessCode || '',
+        e.status || '',
+        e.refundId || '',
+      ])
+    );
+  });
+}
+
+if (exportInboxCsvBtn) {
+  exportInboxCsvBtn.addEventListener('click', () => {
+    const list = adminFullData?.inquiries || [];
+    downloadCsvFile(
+      `future-guitarist-leads-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Created', 'Name', 'Contact', 'Session Type', 'Day', 'Slot IST', 'Duration', 'Level', 'Status', 'Note'],
+      list.map((i) => [
+        i.createdAt || '',
+        i.name || '',
+        i.contact || '',
+        i.sessionType || '',
+        i.dayLabel || '',
+        i.slotLabel || '',
+        i.duration || 30,
+        i.level || '',
+        i.status || 'new',
+        i.note || '',
+      ])
+    );
+  });
+}
 
 const downloadBackupBtn = document.getElementById('downloadBackupBtn');
 if (downloadBackupBtn) {
@@ -2597,9 +2924,163 @@ toggleTabBtn.addEventListener('click', () => {
   toggleTabBtn.textContent = willOpen ? 'Hide Tab Snippet' : 'Show Tab Snippet';
 });
 
-// Zero-dependency acoustic Web Audio guitar tuner
+// Zero-dependency acoustic Web Audio guitar tuner + Mic Pitch Detector
+const tunerMicBtn = document.getElementById('tunerMicBtn');
+const tunerMicMeter = document.getElementById('tunerMicMeter');
+const micDetectedNote = document.getElementById('micDetectedNote');
+const micDetectedFreq = document.getElementById('micDetectedFreq');
+const micCentsNeedle = document.getElementById('micCentsNeedle');
+const micCentsLabel = document.getElementById('micCentsLabel');
+
+const STANDARD_GUITAR_NOTES = [
+  { note: '6 · E2', freq: 82.41 },
+  { note: '5 · A2', freq: 110.0 },
+  { note: '4 · D3', freq: 146.83 },
+  { note: '3 · G3', freq: 196.0 },
+  { note: '2 · B3', freq: 246.94 },
+  { note: '1 · e4', freq: 329.63 },
+];
+
 let tunerCtx = null;
 let tunerLoopId = null;
+let micStream = null;
+let micRafId = null;
+let micAnalyser = null;
+
+function stopMicTuner() {
+  if (micRafId) {
+    cancelAnimationFrame(micRafId);
+    micRafId = null;
+  }
+  if (micStream) {
+    micStream.getTracks().forEach((t) => t.stop());
+    micStream = null;
+  }
+  micAnalyser = null;
+  if (tunerMicBtn) {
+    tunerMicBtn.textContent = 'Mic Tune (Off)';
+    tunerMicBtn.classList.remove('active');
+  }
+  if (tunerMicMeter) tunerMicMeter.hidden = true;
+}
+
+function autoCorrelatePitch(buf, sampleRate) {
+  let rms = 0;
+  for (let i = 0; i < buf.length; i += 1) {
+    rms += buf[i] * buf[i];
+  }
+  rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.012) return -1;
+
+  let r1 = 0;
+  let r2 = buf.length - 1;
+  const thres = 0.2;
+  for (let i = 0; i < buf.length / 2; i += 1) {
+    if (Math.abs(buf[i]) < thres) {
+      r1 = i;
+      break;
+    }
+  }
+  for (let i = 1; i < buf.length / 2; i += 1) {
+    if (Math.abs(buf[buf.length - i]) < thres) {
+      r2 = buf.length - i;
+      break;
+    }
+  }
+  const sliced = buf.slice(r1, r2);
+  const len = sliced.length;
+  if (len < 32) return -1;
+
+  const c = new Float32Array(len);
+  for (let i = 0; i < len; i += 1) {
+    let sum = 0;
+    for (let j = 0; j < len - i; j += 1) {
+      sum += sliced[j] * sliced[j + i];
+    }
+    c[i] = sum;
+  }
+  let d = 0;
+  while (d + 1 < len && c[d] > c[d + 1]) d += 1;
+  let maxVal = -1;
+  let maxPos = -1;
+  for (let i = d; i < len; i += 1) {
+    if (c[i] > maxVal) {
+      maxVal = c[i];
+      maxPos = i;
+    }
+  }
+  if (maxPos <= 0 || maxVal <= 0) return -1;
+  return sampleRate / maxPos;
+}
+
+async function startMicTuner() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (tunerStatus) tunerStatus.textContent = 'Microphone access is unavailable in this browser.';
+    return;
+  }
+  stopTunerLoop();
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!tunerCtx) tunerCtx = new AudioCtx();
+    if (tunerCtx.state === 'suspended') await tunerCtx.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = tunerCtx.createMediaStreamSource(micStream);
+    micAnalyser = tunerCtx.createAnalyser();
+    micAnalyser.fftSize = 2048;
+    src.connect(micAnalyser);
+
+    const buf = new Float32Array(micAnalyser.fftSize);
+    if (tunerMicBtn) {
+      tunerMicBtn.textContent = 'Mic Tune (Live)';
+      tunerMicBtn.classList.add('active');
+    }
+    if (tunerMicMeter) tunerMicMeter.hidden = false;
+    if (tunerStatus) tunerStatus.textContent = 'Pluck any open string clearly near your mic';
+
+    const tick = () => {
+      if (!micAnalyser) return;
+      micAnalyser.getFloatTimeDomainData(buf);
+      const hz = autoCorrelatePitch(buf, tunerCtx.sampleRate);
+      if (hz >= 65 && hz <= 440) {
+        let nearest = STANDARD_GUITAR_NOTES[0];
+        let minDiff = Infinity;
+        STANDARD_GUITAR_NOTES.forEach((s) => {
+          const diff = Math.abs(1200 * Math.log2(hz / s.freq));
+          if (diff < minDiff) {
+            minDiff = diff;
+            nearest = s;
+          }
+        });
+        const cents = Math.round(1200 * Math.log2(hz / nearest.freq));
+        const clamped = Math.max(-50, Math.min(50, cents));
+        const pct = 50 + clamped;
+        const inTune = Math.abs(cents) <= 5;
+        if (micDetectedNote) micDetectedNote.textContent = nearest.note;
+        if (micDetectedFreq) micDetectedFreq.textContent = `${hz.toFixed(1)} Hz (Target ${nearest.freq} Hz)`;
+        if (micCentsNeedle) {
+          micCentsNeedle.style.left = `${pct}%`;
+          micCentsNeedle.classList.toggle('is-in-tune', inTune);
+        }
+        if (micCentsLabel) {
+          micCentsLabel.textContent = inTune ? 'In Tune' : `${cents > 0 ? `+${cents}` : cents} cents`;
+          micCentsLabel.classList.toggle('is-in-tune', inTune);
+        }
+      }
+      micRafId = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch {
+    stopMicTuner();
+    if (tunerStatus) tunerStatus.textContent = 'Microphone permission denied. Tap any string below for reference pitch.';
+  }
+}
+
+if (tunerMicBtn) {
+  tunerMicBtn.addEventListener('click', () => {
+    if (micStream) stopMicTuner();
+    else startMicTuner();
+  });
+}
 
 function stopTunerLoop() {
   if (tunerLoopId) {
@@ -2650,7 +3131,10 @@ if (toggleTunerBtn && tunerDrawer) {
     tunerDrawer.hidden = !willOpen;
     toggleTunerBtn.setAttribute('aria-expanded', String(willOpen));
     toggleTunerBtn.textContent = willOpen ? 'Hide Tuner' : 'Guitar Tuner';
-    if (!willOpen) stopTunerLoop();
+    if (!willOpen) {
+      stopTunerLoop();
+      stopMicTuner();
+    }
   });
 }
 
@@ -2678,6 +3162,137 @@ if (tunerStopBtn) {
   tunerStopBtn.addEventListener('click', () => {
     stopTunerLoop();
     if (tunerStatus) tunerStatus.textContent = 'Tap a string to hear its reference pitch (Standard E A D G B E)';
+  });
+}
+
+// Studio Metronome (Web Audio lookahead scheduler + Tap Tempo)
+const toggleMetronomeBtn = document.getElementById('toggleMetronomeBtn');
+const metronomeDrawer = document.getElementById('metronomeDrawer');
+const metroBpmVal = document.getElementById('metroBpmVal');
+const metroBpmSlider = document.getElementById('metroBpmSlider');
+const metroMinusBtn = document.getElementById('metroMinusBtn');
+const metroPlusBtn = document.getElementById('metroPlusBtn');
+const metroTapBtn = document.getElementById('metroTapBtn');
+const metroToggleBtn = document.getElementById('metroToggleBtn');
+const metroSigPills = document.getElementById('metroSigPills');
+const metroLeds = document.getElementById('metroLeds');
+
+let metroBpm = 92;
+let metroBeats = 4;
+let metroRunning = false;
+let metroTimerId = null;
+let metroBeatIndex = 0;
+let metroTaps = [];
+
+function renderMetroLeds(activeBeat = -1) {
+  if (!metroLeds) return;
+  metroLeds.innerHTML = Array.from({ length: metroBeats }, (_, idx) => {
+    const isAccent = idx === 0 ? ' is-accent' : '';
+    const isActive = idx === activeBeat ? ' is-lit' : '';
+    return `<span class="metro-led${isAccent}${isActive}"></span>`;
+  }).join('');
+}
+
+function setMetroBpm(next) {
+  metroBpm = Math.max(40, Math.min(220, Math.round(next)));
+  if (metroBpmVal) metroBpmVal.textContent = String(metroBpm);
+  if (metroBpmSlider) metroBpmSlider.value = String(metroBpm);
+}
+
+function playMetroClick(isAccent) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  if (!tunerCtx) tunerCtx = new AudioCtx();
+  if (tunerCtx.state === 'suspended') tunerCtx.resume();
+  const now = tunerCtx.currentTime;
+  const osc = tunerCtx.createOscillator();
+  const gain = tunerCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(isAccent ? 1240 : 880, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(isAccent ? 0.34 : 0.2, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
+  osc.connect(gain);
+  gain.connect(tunerCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.07);
+}
+
+function stopMetronome() {
+  metroRunning = false;
+  if (metroTimerId) {
+    clearTimeout(metroTimerId);
+    metroTimerId = null;
+  }
+  metroBeatIndex = 0;
+  if (metroToggleBtn) metroToggleBtn.textContent = 'Start Beat';
+  renderMetroLeds(-1);
+}
+
+function stepMetronome() {
+  if (!metroRunning) return;
+  const currentBeat = metroBeatIndex % metroBeats;
+  playMetroClick(currentBeat === 0);
+  renderMetroLeds(currentBeat);
+  metroBeatIndex += 1;
+  const intervalMs = Math.round(60000 / metroBpm);
+  metroTimerId = setTimeout(stepMetronome, intervalMs);
+}
+
+if (toggleMetronomeBtn && metronomeDrawer) {
+  renderMetroLeds(-1);
+  toggleMetronomeBtn.addEventListener('click', () => {
+    const willOpen = metronomeDrawer.hidden;
+    metronomeDrawer.hidden = !willOpen;
+    toggleMetronomeBtn.setAttribute('aria-expanded', String(willOpen));
+    toggleMetronomeBtn.textContent = willOpen ? 'Hide Metronome' : 'Metronome';
+    if (!willOpen) stopMetronome();
+  });
+}
+
+if (metroBpmSlider) {
+  metroBpmSlider.addEventListener('input', () => setMetroBpm(Number(metroBpmSlider.value)));
+}
+if (metroMinusBtn) metroMinusBtn.addEventListener('click', () => setMetroBpm(metroBpm - 2));
+if (metroPlusBtn) metroPlusBtn.addEventListener('click', () => setMetroBpm(metroBpm + 2));
+
+if (metroTapBtn) {
+  metroTapBtn.addEventListener('click', () => {
+    const now = performance.now();
+    metroTaps = metroTaps.filter((t) => now - t < 2500);
+    metroTaps.push(now);
+    if (metroTaps.length >= 2) {
+      const diffs = [];
+      for (let i = 1; i < metroTaps.length; i += 1) {
+        diffs.push(metroTaps[i] - metroTaps[i - 1]);
+      }
+      const avgMs = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+      if (avgMs > 200) setMetroBpm(60000 / avgMs);
+    }
+  });
+}
+
+if (metroSigPills) {
+  metroSigPills.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-beats]');
+    if (!btn) return;
+    metroBeats = Number(btn.getAttribute('data-beats')) || 4;
+    metroBeatIndex = 0;
+    metroSigPills.querySelectorAll('[data-beats]').forEach((b) => b.classList.toggle('active', b === btn));
+    renderMetroLeds(-1);
+  });
+}
+
+if (metroToggleBtn) {
+  metroToggleBtn.addEventListener('click', () => {
+    if (metroRunning) {
+      stopMetronome();
+    } else {
+      metroRunning = true;
+      metroBeatIndex = 0;
+      metroToggleBtn.textContent = 'Stop Beat';
+      stepMetronome();
+    }
   });
 }
 
@@ -3145,6 +3760,15 @@ function initStudioDock() {
 
 // Boot
 (async function init() {
+  const origin = window.location.origin;
+  const canonicalEl = document.querySelector('link[rel="canonical"]');
+  const ogUrlEl = document.querySelector('meta[property="og:url"]');
+  if (canonicalEl && canonicalEl.getAttribute('href')?.includes('__CANONICAL_ORIGIN__')) {
+    canonicalEl.setAttribute('href', `${origin}/`);
+  }
+  if (ogUrlEl && ogUrlEl.getAttribute('content')?.includes('__CANONICAL_ORIGIN__')) {
+    ogUrlEl.setAttribute('content', `${origin}/`);
+  }
   initStudioParticles();
   initStudioDock();
   await fetchPublicSite();
