@@ -291,3 +291,157 @@ test('Double-booking slot lock, lead status PATCH, Razorpay idempotency, webhook
     srv.stop();
   }
 });
+
+test('Order/payment IDs persistence, POST /api/admin/refund revocation, refund.processed webhook & >200 records retention', async () => {
+  const srv = await startTestServer();
+  try {
+    const { token } = await fetch(`${srv.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-pass-9090' }),
+    }).then((r) => r.json());
+
+    const orderId = 'order_refund_001';
+    const paymentId = 'pay_refund_001';
+    const sig = crypto
+      .createHmac('sha256', 'rzp_secret_abcdef')
+      .update(`${orderId}|${paymentId}`)
+      .digest('hex');
+
+    const vRes = await fetch(`${srv.base}/api/courses/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        razorpay_signature: sig,
+        name: 'Kabir',
+        contact: '+919811112222',
+        deviceId: 'dev-kabir-1',
+      }),
+    }).then((r) => r.json());
+    assert.equal(vRes.ok, true);
+    assert.ok(vRes.courseToken);
+
+    const unlockedBefore = await fetch(`${srv.base}/api/courses/beginner-guitar`, {
+      headers: { 'x-course-token': vRes.courseToken },
+    }).then((r) => r.json());
+    assert.equal(unlockedBefore.unlocked, true);
+
+    const backupBefore = await fetch(`${srv.base}/api/admin/backup`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => r.json());
+    const enr = backupBefore.courseEnrollments[0];
+    assert.equal(enr.razorpayOrderId, orderId);
+    assert.equal(enr.razorpayPaymentId, paymentId);
+
+    const refundRes = await fetch(`${srv.base}/api/admin/refund`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        enrollmentId: enr.id,
+        reason: 'Requested refund within 7 days',
+        manualOnly: true,
+      }),
+    });
+    assert.equal(refundRes.status, 200);
+    const refundJson = await refundRes.json();
+    assert.equal(refundJson.ok, true);
+    assert.equal(refundJson.courseEnrollments[0].status, 'refunded');
+    assert.equal(refundJson.courseEnrollments[0].refundId, 'manual-refund');
+    assert.equal(refundJson.courseCodes.length, 0);
+
+    const unlockedAfter = await fetch(`${srv.base}/api/courses/beginner-guitar`, {
+      headers: { 'x-course-token': vRes.courseToken },
+    }).then((r) => r.json());
+    assert.equal(unlockedAfter.unlocked, false);
+
+    const doubleRefund = await fetch(`${srv.base}/api/admin/refund`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enrollmentId: enr.id, manualOnly: true }),
+    });
+    assert.equal(doubleRefund.status, 400);
+
+    const replayVerify = await fetch(`${srv.base}/api/courses/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        razorpay_signature: sig,
+        name: 'Kabir',
+        contact: '+919811112222',
+        deviceId: 'dev-kabir-2',
+      }),
+    });
+    assert.equal(replayVerify.status, 403);
+
+    const capBody = JSON.stringify({
+      event: 'payment.captured',
+      payload: {
+        payment: {
+          entity: {
+            id: 'pay_wh_ref_003',
+            order_id: 'order_wh_ref_003',
+            contact: '+919822223333',
+            notes: { courseId: 'advanced-guitar', studentName: 'Meera', studentContact: '9822223333' },
+          },
+        },
+      },
+    });
+    const capSig = crypto.createHmac('sha256', 'whsec_test_999').update(capBody).digest('hex');
+    await fetch(`${srv.base}/api/webhooks/razorpay`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': capSig },
+      body: capBody,
+    });
+
+    const refWhBody = JSON.stringify({
+      event: 'refund.processed',
+      payload: {
+        refund: {
+          entity: {
+            id: 'rfnd_wh_003',
+            payment_id: 'pay_wh_ref_003',
+          },
+        },
+      },
+    });
+    const refWhSig = crypto.createHmac('sha256', 'whsec_test_999').update(refWhBody).digest('hex');
+    const refWhRes = await fetch(`${srv.base}/api/webhooks/razorpay`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': refWhSig },
+      body: refWhBody,
+    });
+    assert.equal(refWhRes.status, 200);
+
+    for (let i = 0; i < 205; i += 1) {
+      const r = await fetch(`${srv.base}/api/courses/enroll`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: 'beginner-guitar',
+          name: `Student ${i}`,
+          contact: `99000${String(i).padStart(5, '0')}`,
+          paymentMethod: 'UPI',
+        }),
+      });
+      assert.equal(r.status, 201);
+    }
+
+    const backupFinal = await fetch(`${srv.base}/api/admin/backup`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => r.json());
+    assert.equal(backupFinal.courseEnrollments.length, 207);
+    assert.equal(backupFinal.courseCodes.length, 0);
+    const meeraEnr = backupFinal.courseEnrollments.find((e) => e.razorpayPaymentId === 'pay_wh_ref_003');
+    assert.equal(meeraEnr.status, 'refunded');
+    assert.equal(meeraEnr.refundId, 'rfnd_wh_003');
+    assert.equal(meeraEnr.razorpayOrderId, 'order_wh_ref_003');
+  } finally {
+    srv.stop();
+  }
+});

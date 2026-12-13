@@ -943,7 +943,7 @@ const server = http.createServer(async (req, res) => {
         redemptions: [],
         createdAt: new Date().toISOString(),
       };
-      current.courseCodes = [newCode, ...(current.courseCodes || [])].slice(0, 200);
+      current.courseCodes = [newCode, ...(current.courseCodes || [])];
 
       if (enrollmentId) {
         current.courseEnrollments = (current.courseEnrollments || []).map((enr) =>
@@ -982,6 +982,83 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, courseEnrollments: current.courseEnrollments });
     }
 
+    if (req.method === 'POST' && pathname === '/api/admin/refund') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      const enrollmentId = String(body.enrollmentId || '').trim();
+      const reason = String(body.reason || 'Admin initiated refund').trim().slice(0, 240);
+      if (!enrollmentId) {
+        return sendJson(res, 400, { error: 'enrollmentId required' });
+      }
+      const current = readStore();
+      const enrollments = current.courseEnrollments || [];
+      const target = enrollments.find((e) => e.id === enrollmentId);
+      if (!target) {
+        return sendJson(res, 404, { error: 'Enrollment not found' });
+      }
+      if (target.status === 'refunded') {
+        return sendJson(res, 400, { error: 'Enrollment is already refunded' });
+      }
+
+      const rzpPayId =
+        String(target.razorpayPaymentId || '').trim() ||
+        (String(target.paymentMethod || '').match(/Razorpay \((pay_[^)]+)\)/i)?.[1] || '');
+      const rzp = getRazorpayConfig();
+      let refundId = 'manual-refund';
+
+      if (rzpPayId && rzp.enabled && body.manualOnly !== true) {
+        const amountPaise = Math.max(100, Math.round(Number(target.priceInr || 0) * 100));
+        const authHeader = Buffer.from(`${rzp.keyId}:${rzp.keySecret}`).toString('base64');
+        const rzpRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(rzpPayId)}/refund`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${authHeader}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: amountPaise,
+            notes: { enrollmentId, reason, courseId: target.courseId || '' },
+          }),
+        });
+        const rzpJson = await rzpRes.json().catch(() => ({}));
+        if (!rzpRes.ok || !rzpJson.id) {
+          return sendJson(res, 502, {
+            error: rzpJson?.error?.description || 'Razorpay refund API failed',
+          });
+        }
+        refundId = String(rzpJson.id);
+      }
+
+      const refundedAt = new Date().toISOString();
+      current.courseEnrollments = enrollments.map((e) =>
+        e.id === enrollmentId
+          ? {
+              ...e,
+              status: 'refunded',
+              refundId,
+              refundedAt,
+              refundReason: reason,
+            }
+          : e
+      );
+      if (target.accessCode) {
+        current.courseCodes = (current.courseCodes || []).filter((c) => c.code !== target.accessCode);
+      }
+      writeStore(current);
+      notifyLead(
+        'Course Refunded',
+        `${target.name} (${target.contact}) · ${target.courseTitle} ₹${target.priceInr} · ${refundId}`
+      );
+      return sendJson(res, 200, {
+        ok: true,
+        refundId,
+        courseEnrollments: current.courseEnrollments,
+        courseCodes: current.courseCodes,
+      });
+    }
+
     if (req.method === 'POST' && pathname === '/api/courses/enroll') {
       const body = await readJsonBody(req);
       const courseId = String(body.courseId || '').trim();
@@ -1008,7 +1085,7 @@ const server = http.createServer(async (req, res) => {
         status: 'pending',
         accessCode: '',
       };
-      current.courseEnrollments = [entry, ...(current.courseEnrollments || [])].slice(0, 200);
+      current.courseEnrollments = [entry, ...(current.courseEnrollments || [])];
       writeStore(current);
       notifyLead('Course Request', `${name} (${contact}) · ${course.title} (${paymentMethod})`);
       return sendJson(res, 201, { ok: true, enrollment: entry });
@@ -1097,9 +1174,14 @@ const server = http.createServer(async (req, res) => {
 
       const paymentRef = `Razorpay (${paymentId})`;
       const existingEnrollment = (current.courseEnrollments || []).find(
-        (enr) => enr.paymentMethod === paymentRef && enr.accessCode
+        (enr) =>
+          (enr.razorpayPaymentId && enr.razorpayPaymentId === paymentId) ||
+          (enr.paymentMethod === paymentRef && enr.accessCode)
       );
       if (existingEnrollment) {
+        if (existingEnrollment.status === 'refunded') {
+          return sendJson(res, 403, { error: 'This payment was refunded and course access has been revoked.' });
+        }
         const existingCodeObj = (current.courseCodes || []).find(
           (c) => c.code === existingEnrollment.accessCode
         );
@@ -1135,7 +1217,7 @@ const server = http.createServer(async (req, res) => {
         redemptions: [deviceId],
         createdAt: new Date().toISOString(),
       };
-      current.courseCodes = [newCode, ...(current.courseCodes || [])].slice(0, 200);
+      current.courseCodes = [newCode, ...(current.courseCodes || [])];
 
       const paidEntry = {
         id: crypto.randomUUID(),
@@ -1146,10 +1228,12 @@ const server = http.createServer(async (req, res) => {
         name,
         contact,
         paymentMethod: paymentRef,
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
         status: 'paid',
         accessCode: code,
       };
-      current.courseEnrollments = [paidEntry, ...(current.courseEnrollments || [])].slice(0, 200);
+      current.courseEnrollments = [paidEntry, ...(current.courseEnrollments || [])];
       writeStore(current);
       notifyLead('Paid Course', `${name} (${contact}) unlocked ${course.title} ₹${course.priceInr} · Code ${code}`);
 
@@ -1183,20 +1267,23 @@ const server = http.createServer(async (req, res) => {
       if (event.event === 'payment.captured') {
         const pay = event.payload?.payment?.entity || {};
         const paymentId = String(pay.id || '').trim();
+        const orderId = String(pay.order_id || '').trim();
         const notes = pay.notes || {};
         const courseId = String(notes.courseId || '').trim();
         const name = String(notes.studentName || 'Student').trim().slice(0, 120);
         const contact = String(notes.studentContact || pay.contact || pay.email || '').trim().slice(0, 120);
         const current = readStore();
         const paymentRef = `Razorpay (${paymentId})`;
-        const exists = (current.courseEnrollments || []).some((e) => e.paymentMethod === paymentRef);
+        const exists = (current.courseEnrollments || []).some(
+          (e) => e.razorpayPaymentId === paymentId || e.paymentMethod === paymentRef
+        );
         const course = (current.courses || []).find((c) => c.id === courseId);
         if (!exists && paymentId && course) {
           const code = `DAV-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
           current.courseCodes = [
             { code, courseId, studentName: name, maxDevices: 2, redemptions: [], createdAt: new Date().toISOString() },
             ...(current.courseCodes || []),
-          ].slice(0, 200);
+          ];
           current.courseEnrollments = [
             {
               id: crypto.randomUUID(),
@@ -1207,13 +1294,50 @@ const server = http.createServer(async (req, res) => {
               name,
               contact,
               paymentMethod: paymentRef,
+              razorpayOrderId: orderId,
+              razorpayPaymentId: paymentId,
               status: 'paid',
               accessCode: code,
             },
             ...(current.courseEnrollments || []),
-          ].slice(0, 200);
+          ];
           writeStore(current);
           notifyLead('Webhook Paid Course', `${name} (${contact}) · ${course.title} · Code ${code}`);
+        }
+      } else if (event.event === 'refund.processed') {
+        const ref = event.payload?.refund?.entity || {};
+        const refundId = String(ref.id || '').trim();
+        const paymentId = String(ref.payment_id || '').trim();
+        if (paymentId) {
+          const current = readStore();
+          const paymentRef = `Razorpay (${paymentId})`;
+          const matchedCodes = new Set();
+          let updated = false;
+          current.courseEnrollments = (current.courseEnrollments || []).map((enr) => {
+            if (enr.razorpayPaymentId === paymentId || enr.paymentMethod === paymentRef) {
+              if (enr.accessCode) matchedCodes.add(enr.accessCode);
+              if (enr.status !== 'refunded' || (refundId && enr.refundId !== refundId)) {
+                updated = true;
+                return {
+                  ...enr,
+                  status: 'refunded',
+                  refundId: refundId || enr.refundId || 'razorpay-refund',
+                  refundedAt: enr.refundedAt || new Date().toISOString(),
+                  refundReason: enr.refundReason || 'Razorpay webhook refund.processed',
+                };
+              }
+            }
+            return enr;
+          });
+          if (matchedCodes.size > 0) {
+            const beforeLen = (current.courseCodes || []).length;
+            current.courseCodes = (current.courseCodes || []).filter((c) => !matchedCodes.has(c.code));
+            if (current.courseCodes.length !== beforeLen) updated = true;
+          }
+          if (updated) {
+            writeStore(current);
+            notifyLead('Webhook Refund Processed', `Payment ${paymentId} · Refund ${refundId}`);
+          }
         }
       }
       return sendJson(res, 200, { ok: true });
@@ -1344,7 +1468,7 @@ const server = http.createServer(async (req, res) => {
         contact: String(body.contact).slice(0, 120),
         note: String(body.note || '').slice(0, 500),
       };
-      current.inquiries = [entry, ...(current.inquiries || [])].slice(0, 200);
+      current.inquiries = [entry, ...(current.inquiries || [])];
       writeStore(current);
       broadcastUpdate(toPublicSite(current));
       notifyLead('New Booking', `${entry.name} (${entry.contact}) · ${entry.sessionType} · ${dayLabel} ${slotLabel} IST`);

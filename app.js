@@ -1672,17 +1672,23 @@ function renderAdminCourses() {
 
   const allEnrollments = adminFullData?.courseEnrollments || [];
   const paidOrApproved = allEnrollments.filter((e) => e.status === 'paid' || e.status === 'approved');
+  const refundedList = allEnrollments.filter((e) => e.status === 'refunded');
   const totalRevenue = paidOrApproved.reduce((sum, e) => sum + Number(e.priceInr || 0), 0);
+  const refundedRevenue = refundedList.reduce((sum, e) => sum + Number(e.priceInr || 0), 0);
   const pendingCount = allEnrollments.filter((e) => e.status === 'pending').length;
   if (salesSummary) {
     salesSummary.innerHTML = `
       <div class="sales-stat">
-        <span>Paid / Approved Sales</span>
+        <span>Net Sales</span>
         <strong>${paidOrApproved.length}</strong>
       </div>
       <div class="sales-stat">
-        <span>Total Revenue</span>
+        <span>Net Revenue</span>
         <strong>₹${totalRevenue.toLocaleString('en-IN')}</strong>
+      </div>
+      <div class="sales-stat">
+        <span>Refunded</span>
+        <strong>${refundedList.length} (₹${refundedRevenue.toLocaleString('en-IN')})</strong>
       </div>
       <div class="sales-stat">
         <span>Pending Requests</span>
@@ -1764,12 +1770,21 @@ function renderAdminCourses() {
       enrollments.length === 0
         ? '<div class="slot-empty">No course enrollment requests yet.</div>'
         : enrollments
-            .map(
-              (e) => `
+            .map((e) => {
+              const statusText =
+                e.status === 'refunded'
+                  ? `Refunded · ${e.refundId || 'manual-refund'}`
+                  : e.status === 'paid' || e.status === 'approved'
+                    ? `${e.status === 'paid' ? 'Paid' : 'Approved'} · Code: ${e.accessCode}`
+                    : 'Pending';
+              const orderMeta = e.razorpayOrderId ? ` · Order: ${e.razorpayOrderId}` : '';
+              const payMeta = e.razorpayPaymentId ? ` · Pay: ${e.razorpayPaymentId}` : '';
+              const dateMeta = e.createdAt ? ` · ${String(e.createdAt).slice(0, 10)}` : '';
+              return `
               <div class="admin-item-row">
                 <div class="admin-item-meta">
                   <strong>${escHtml(e.name)} · ${escHtml(e.courseTitle)} (${formatPriceInr(e.priceInr)})</strong>
-                  <small>${escHtml(e.contact)} · ${escHtml(e.paymentMethod)} · ${e.status === 'paid' || e.status === 'approved' ? `${e.status === 'paid' ? 'Paid' : 'Approved'} · Code: ${escHtml(e.accessCode)}` : 'Pending'}</small>
+                  <small>${escHtml(e.contact)} · ${escHtml(e.paymentMethod)}${escHtml(orderMeta)}${escHtml(payMeta)}${escHtml(dateMeta)} · ${escHtml(statusText)}</small>
                 </div>
                 <div class="admin-row-actions">
                   ${
@@ -1777,11 +1792,16 @@ function renderAdminCourses() {
                       ? `<button type="button" class="btn btn-primary btn-sm" data-approve-enroll="${escHtml(e.id)}:${escHtml(e.courseId)}:${escHtml(String(e.name || '').replace(/:/g, ''))}">Approve &amp; Code</button>`
                       : ''
                   }
+                  ${
+                    e.status === 'paid' || e.status === 'approved'
+                      ? `<button type="button" class="btn btn-secondary btn-sm" data-refund-enroll="${escHtml(e.id)}">Refund &amp; Revoke</button>`
+                      : ''
+                  }
                   <button type="button" class="btn btn-danger btn-sm" data-del-enroll="${escHtml(e.id)}">Delete</button>
                 </div>
               </div>
-            `
-            )
+            `;
+            })
             .join('');
   }
 }
@@ -2275,6 +2295,40 @@ if (adminCourseEnrollmentsList) {
         adminFullData.courseCodes = data.courseCodes;
         adminFullData.courseEnrollments = data.courseEnrollments;
         renderAdminCourses();
+      }
+      return;
+    }
+
+    const refundBtn = event.target.closest('[data-refund-enroll]');
+    if (refundBtn && serverOnline && getToken()) {
+      const enrollmentId = refundBtn.getAttribute('data-refund-enroll');
+      if (!window.confirm('Mark this enrollment as refunded and immediately revoke student course access?')) {
+        return;
+      }
+      refundBtn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/refund', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${getToken()}`,
+          },
+          body: JSON.stringify({ enrollmentId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          window.alert(data.error || 'Refund failed.');
+          refundBtn.disabled = false;
+          return;
+        }
+        if (adminFullData) {
+          adminFullData.courseEnrollments = data.courseEnrollments;
+          adminFullData.courseCodes = data.courseCodes;
+          renderAdminCourses();
+        }
+      } catch (_err) {
+        window.alert('Network error processing refund.');
+        refundBtn.disabled = false;
       }
       return;
     }
