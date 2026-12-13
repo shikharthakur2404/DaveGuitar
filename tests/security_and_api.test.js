@@ -1,0 +1,293 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
+
+const SERVER_FILE = path.resolve(__dirname, '..', 'server.js');
+const SEED_FILE = path.resolve(__dirname, '..', 'data', 'siteData.json');
+
+async function startTestServer(extraEnv = {}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fg-test-'));
+  fs.copyFileSync(SEED_FILE, path.join(tmpDir, 'siteData.json'));
+  const port = 8800 + Math.floor(Math.random() * 400);
+  const proc = spawn('node', [SERVER_FILE], {
+    env: {
+      ...process.env,
+      PORT: String(port),
+      HOST: '127.0.0.1',
+      DATA_DIR: tmpDir,
+      NODE_ENV: 'production',
+      ADMIN_PASSCODE: 'test-pass-9090',
+      RAZORPAY_KEY_ID: 'rzp_test_123456',
+      RAZORPAY_KEY_SECRET: 'rzp_secret_abcdef',
+      RAZORPAY_WEBHOOK_SECRET: 'whsec_test_999',
+      ...extraEnv,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 40; i += 1) {
+    try {
+      const r = await fetch(`${base}/api/health`);
+      if (r.ok) break;
+    } catch {
+      // wait
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+
+  return {
+    base,
+    tmpDir,
+    stop() {
+      proc.kill('SIGKILL');
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    },
+  };
+}
+
+test('Locked paid lessons never leak videoFile or youtubeId in /api/site or /api/courses/:id', async () => {
+  const srv = await startTestServer();
+  try {
+    const site = await fetch(`${srv.base}/api/site`).then((r) => r.json());
+    for (const c of site.courses) {
+      for (const l of c.lessons) {
+        if (l.locked) {
+          assert.equal(l.youtubeId, undefined);
+          assert.equal(l.videoFile, undefined);
+        }
+      }
+    }
+
+    const courseRes = await fetch(`${srv.base}/api/courses/beginner-guitar`).then((r) => r.json());
+    assert.equal(courseRes.unlocked, false);
+    const locked = courseRes.course.lessons.filter((l) => l.locked);
+    assert.ok(locked.length >= 2);
+    for (const l of locked) {
+      assert.equal(l.youtubeId, undefined);
+      assert.equal(l.videoFile, undefined);
+    }
+  } finally {
+    srv.stop();
+  }
+});
+
+test('Production auth requires ADMIN_PASSCODE, uses timingSafeEqual, and rate-limits brute force', async () => {
+  const noPass = await startTestServer({ ADMIN_PASSCODE: '' });
+  try {
+    const r = await fetch(`${noPass.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: '7070' }),
+    });
+    assert.equal(r.status, 503);
+  } finally {
+    noPass.stop();
+  }
+
+  const srv = await startTestServer();
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      const bad = await fetch(`${srv.base}/api/auth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode: 'wrong' }),
+      });
+      assert.equal(bad.status, 401);
+    }
+    const limited = await fetch(`${srv.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-pass-9090' }),
+    });
+    assert.equal(limited.status, 429);
+  } finally {
+    srv.stop();
+  }
+});
+
+test('Video upload validates magic bytes, enforces stream auth, and supports 206 Range', async () => {
+  const srv = await startTestServer();
+  try {
+    const { token } = await fetch(`${srv.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-pass-9090' }),
+    }).then((r) => r.json());
+    assert.ok(token);
+
+    const fakeUpload = await fetch(`${srv.base}/api/admin/upload-video`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'x-filename': 'malware.mp4' },
+      body: Buffer.from('#!/bin/sh\necho pwned\n'),
+    });
+    assert.equal(fakeUpload.status, 400);
+
+    const validMp4 = Buffer.concat([
+      Buffer.from([0x00, 0x00, 0x00, 0x18]),
+      Buffer.from('ftypmp42'),
+      Buffer.alloc(128, 0x41),
+    ]);
+    const okUpload = await fetch(`${srv.base}/api/admin/upload-video`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'x-filename': 'lesson.mp4' },
+      body: validMp4,
+    }).then((r) => r.json());
+    assert.equal(okUpload.ok, true);
+    assert.ok(okUpload.videoFile.endsWith('.mp4'));
+
+    const siteRes = await fetch(`${srv.base}/api/site`).then((r) => r.json());
+    const courses = siteRes.courses;
+    courses[0].lessons.push({
+      id: 'paid-upload-1',
+      title: 'Private Upload',
+      duration: '5:00',
+      isFreePreview: false,
+      sourceType: 'upload',
+      videoFile: okUpload.videoFile,
+    });
+    await fetch(`${srv.base}/api/admin/courses/save`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courses }),
+    });
+
+    const unauthStream = await fetch(`${srv.base}/api/courses/stream/beginner-guitar/paid-upload-1`);
+    assert.equal(unauthStream.status, 403);
+
+    const authRange = await fetch(
+      `${srv.base}/api/courses/stream/beginner-guitar/paid-upload-1`,
+      { headers: { Authorization: `Bearer ${token}`, Range: 'bytes=0-15' } }
+    );
+    assert.equal(authRange.status, 206);
+  } finally {
+    srv.stop();
+  }
+});
+
+test('Double-booking slot lock, lead status PATCH, Razorpay idempotency, webhook & 2-device cap', async () => {
+  const srv = await startTestServer();
+  try {
+    const { token } = await fetch(`${srv.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-pass-9090' }),
+    }).then((r) => r.json());
+
+    const slot = {
+      sessionType: 'House Class Trial',
+      dayLabel: 'Sunday, 20 Dec 2026',
+      slotLabel: '11:00 AM',
+      name: 'Arjun',
+      contact: '+919876543210',
+    };
+    const b1 = await fetch(`${srv.base}/api/inquiries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(slot),
+    });
+    assert.equal(b1.status, 201);
+    const b1Json = await b1.json();
+
+    const b2 = await fetch(`${srv.base}/api/inquiries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...slot, name: 'Second Caller' }),
+    });
+    assert.equal(b2.status, 409);
+
+    const patchRes = await fetch(`${srv.base}/api/inquiries/${b1Json.inquiry.id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'contacted' }),
+    }).then((r) => r.json());
+    assert.equal(patchRes.inquiries[0].status, 'contacted');
+
+    const orderId = 'order_test_001';
+    const paymentId = 'pay_test_001';
+    const sig = crypto
+      .createHmac('sha256', 'rzp_secret_abcdef')
+      .update(`${orderId}|${paymentId}`)
+      .digest('hex');
+
+    const v1 = await fetch(`${srv.base}/api/courses/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        razorpay_signature: sig,
+        name: 'Aarav',
+        contact: '9876543210',
+        deviceId: 'dev-1',
+      }),
+    }).then((r) => r.json());
+    assert.equal(v1.ok, true);
+
+    const v2 = await fetch(`${srv.base}/api/courses/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        razorpay_signature: sig,
+        name: 'Aarav',
+        contact: '9876543210',
+        deviceId: 'dev-2',
+      }),
+    }).then((r) => r.json());
+    assert.equal(v2.idempotent, true);
+    assert.equal(v2.accessCode, v1.accessCode);
+
+    const r3 = await fetch(`${srv.base}/api/courses/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'beginner-guitar',
+        code: v1.accessCode,
+        deviceId: 'dev-3',
+      }),
+    });
+    assert.equal(r3.status, 403);
+
+    const whBody = JSON.stringify({
+      event: 'payment.captured',
+      payload: {
+        payment: {
+          entity: {
+            id: 'pay_wh_002',
+            contact: '+919999999999',
+            notes: { courseId: 'advanced-guitar', studentName: 'Rohan', studentContact: '9999999999' },
+          },
+        },
+      },
+    });
+    const whBad = await fetch(`${srv.base}/api/webhooks/razorpay`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': 'deadbeef' },
+      body: whBody,
+    });
+    assert.equal(whBad.status, 403);
+
+    const whGoodSig = crypto.createHmac('sha256', 'whsec_test_999').update(whBody).digest('hex');
+    const whOk = await fetch(`${srv.base}/api/webhooks/razorpay`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': whGoodSig },
+      body: whBody,
+    });
+    assert.equal(whOk.status, 200);
+
+    const backupRes = await fetch(`${srv.base}/api/admin/backup`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => r.json());
+    assert.equal(backupRes.courseCodes.length, 2);
+  } finally {
+    srv.stop();
+  }
+});

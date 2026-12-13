@@ -58,6 +58,46 @@
       }
     }
   </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do beginners need to bring their own guitar for the first trial class?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Studio acoustic and electric guitars are available at the Sector 70, Mohali studio for your first trial session before buying one."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the minimum age and batch schedule for Mohali classes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Students aged 6 years and older can join weekday evening batches (5:00 PM to 8:30 PM IST) or weekend morning sessions in Sector 70, Mohali, or book Zoom/Google Meet online slots."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are graded music certifications offered?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Sh. Davinder Singh teaches Guitar at Pracheen Kala Kendra and prepares students for recognized graded music examinations."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do paid courses include live feedback or a refund policy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every course includes Lesson 1 free preview, 1 to 2 live check-in classes (Sector 70 studio or Zoom), direct WhatsApp support, and a 7-day support/refund review guarantee."
+          }
+        }
+      ]
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -403,6 +443,48 @@
               <div class="exp-list" id="classesList"></div>
             </div>
           </div>
+
+          <div class="trust-proof-wrap">
+            <div class="trust-sub-block">
+              <h3 class="trust-sub-heading">Student &amp; Parent Words</h3>
+              <div class="testimonials-grid">
+                <blockquote class="testimonial-card">
+                  <p>"My son started from zero in Sector 70. Within 6 weeks he was playing full Bollywood chords with clean timing, and Davinder Sir guided us before we bought his first guitar."</p>
+                  <footer>Parent of Aarav (Age 10) &middot; Mohali Sector 70</footer>
+                </blockquote>
+                <blockquote class="testimonial-card">
+                  <p>"Pracheen Kala Kendra exam preparation and electric solo phrasing are taught patiently step by step. Having tabs after every Zoom session keeps daily practice structured."</p>
+                  <footer>Rohan K. &middot; Online 1-on-1 Student, Chandigarh</footer>
+                </blockquote>
+                <blockquote class="testimonial-card">
+                  <p>"Found @Futureguitarist through the Demon Slayer fingerstyle cover. Unlocking the course plus getting a live check-in session fixed my right-hand thumb independence fast."</p>
+                  <footer>Simranpreet S. &middot; Fingerstyle Course Learner</footer>
+                </blockquote>
+              </div>
+            </div>
+
+            <div class="trust-sub-block" id="faq">
+              <h3 class="trust-sub-heading">Quick Answers: Fees, Trials &amp; Exams</h3>
+              <div class="faq-list">
+                <details class="faq-item">
+                  <summary>Do we need to buy a guitar before the first trial class?</summary>
+                  <p>No. Acoustic and electric guitars are kept ready at the Sector 70, Mohali studio for trial sessions. Davinder Sir also helps parents choose the right budget guitar once the student commits.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>What are the batch timings, minimum age, and monthly fees?</summary>
+                  <p>Open to ages 6+ (school students and working adults). Weekday batches run 5:00 PM to 8:30 PM IST plus weekend morning slots. Fee structure (small studio group vs 1-on-1 tuition) is shared transparently on the 15-minute intro call.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>Do you prepare students for Pracheen Kala Kendra guitar exams?</summary>
+                  <p>Yes. As Guitar Faculty at Pracheen Kala Kendra, Davinder teaches structured acoustic, classical/Indian melodic phrasing, rhythm, and practical/theory preparation for graded diplomas.</p>
+                </details>
+                <details class="faq-item">
+                  <summary>How do the free Sec 70 / Zoom sessions with paid courses work?</summary>
+                  <p>Beginner Course (₹999) includes 1 live check-in class and Advanced (₹1,999) includes 2 live sessions (Sector 70 studio for Tricity learners, or Zoom/Google Meet Pan-India) bookable within 30 days using your DAV-XXXX code.</p>
+                </details>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -537,6 +619,9 @@
               <button type="submit" class="btn btn-primary btn-full" id="confirmBookingBtn">
                 Confirm Slot
               </button>
+              <p class="consent-note" id="bookingConsentNote">
+                Exact Sector 70 studio address is shared upon booking confirmation. By reserving, you consent to be contacted via phone or WhatsApp about classes.
+              </p>
               <p class="form-note" id="formNote" role="status" aria-live="polite"></p>
             </form>
 
@@ -584,6 +669,9 @@
     <div class="container footer-inner">
       <span>Sh. Davinder Singh &middot; Future Guitarist &middot; Sector 70, Mohali</span>
       <div class="footer-right">
+        <button type="button" class="link-btn" data-legal="terms">Terms</button>
+        <button type="button" class="link-btn" data-legal="privacy">Privacy</button>
+        <button type="button" class="link-btn" data-legal="refunds">Refund Policy</button>
         <a href="#admin" class="link-btn" id="openAdminLink">Studio Admin</a>
         <a href="https://www.youtube.com/@Futureguitarist" target="_blank" rel="noopener noreferrer">
           @Futureguitarist
@@ -957,6 +1045,9 @@
               <button type="button" class="btn btn-primary btn-sm" id="saveAdminAllBtn">
                 Save &amp; Publish Live
               </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="downloadBackupBtn">
+                Download Backup (.json)
+              </button>
               <span class="form-note" id="adminSaveStatus" role="status" aria-live="polite"></span>
             </div>
           </div>
@@ -1042,6 +1133,9 @@
                     Pay via Razorpay &nearr;
                   </a>
                 </div>
+                <p class="consent-note" id="enrollConsentNote">
+                  Includes 7-day support/refund review. By enrolling, you consent to receive your access code via WhatsApp or email.
+                </p>
                 <p class="form-note" id="enrollStatus" role="status" aria-live="polite"></p>
               </form>
             </div>
@@ -1056,6 +1150,21 @@
           <div class="curriculum-list" id="courseCurriculumList"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Legal & Policy Modal (Terms / Privacy / Refunds) -->
+  <div class="course-modal" id="legalModal" hidden role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+    <div class="modal-backdrop" id="legalModalBackdrop"></div>
+    <div class="course-dialog legal-dialog">
+      <div class="course-dialog-head">
+        <div>
+          <p class="course-modal-kicker">FUTURE GUITARIST &middot; SECTOR 70, MOHALI</p>
+          <h3 id="legalModalTitle">Terms &amp; Policies</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeLegalModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="legal-body" id="legalModalBody"></div>
     </div>
   </div>
 

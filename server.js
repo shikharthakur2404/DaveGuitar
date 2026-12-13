@@ -26,12 +26,17 @@ function ensureDataDir() {
 
 ensureDataDir();
 
-const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || '7070';
+const IS_PROD = process.env.NODE_ENV === 'production';
+const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || (IS_PROD ? '' : '7070');
 const SESSION_SECRET =
   process.env.ADMIN_SESSION_SECRET ||
-  crypto.createHash('sha256').update(`strings-duet-${ADMIN_PASSCODE}`).digest('hex');
+  crypto.createHash('sha256').update(`future-guitarist-${ADMIN_PASSCODE || crypto.randomBytes(16).toString('hex')}`).digest('hex');
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+const AUTH_MAX_FAILS = 8;
+const AUTH_WINDOW_MS = 15 * 60 * 1000;
+const authAttempts = new Map();
 
 const ALLOWED_THEMES = new Set([
   'amber-studio',
@@ -196,8 +201,12 @@ function redactCourseForPublic(course) {
 function toPublicSite(data) {
   const { inquiries, aiQuota, courseCodes, courseEnrollments, courses, ...publicData } = data;
   const rzp = getRazorpayConfig();
+  const reservedSlots = (inquiries || [])
+    .filter((i) => i.dayLabel && i.slotLabel)
+    .map((i) => ({ dayLabel: i.dayLabel, slotLabel: i.slotLabel }));
   return {
     ...publicData,
+    reservedSlots,
     razorpayEnabled: rzp.enabled,
     courses: (courses || []).map(redactCourseForPublic),
   };
@@ -352,24 +361,98 @@ function verifyToken(authHeader) {
   }
 }
 
-function readJsonBody(req) {
+function readRawBody(req, maxBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
-    let raw = '';
+    const chunks = [];
+    let total = 0;
     req.on('data', (chunk) => {
-      raw += chunk;
-      if (raw.length > 1024 * 1024) {
+      total += chunk.length;
+      if (total > maxBytes) {
         reject(new Error('Payload too large'));
+        return;
       }
+      chunks.push(chunk);
     });
-    req.on('end', () => {
-      try {
-        resolve(raw ? JSON.parse(raw) : {});
-      } catch {
-        reject(new Error('Invalid JSON'));
-      }
-    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
+}
+
+async function readJsonBody(req) {
+  const raw = await readRawBody(req);
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error('Invalid JSON');
+  }
+}
+
+function timingSafeEqualStr(aStr, bStr) {
+  const aHash = crypto.createHash('sha256').update(String(aStr || '')).digest();
+  const bHash = crypto.createHash('sha256').update(String(bStr || '')).digest();
+  return crypto.timingSafeEqual(aHash, bHash);
+}
+
+function getClientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || req.socket?.remoteAddress || 'unknown';
+}
+
+function checkAuthRateLimit(ip) {
+  const now = Date.now();
+  const rec = authAttempts.get(ip);
+  if (!rec || now > rec.resetAt) return { blocked: false };
+  if (rec.count >= AUTH_MAX_FAILS) {
+    return { blocked: true, retrySec: Math.ceil((rec.resetAt - now) / 1000) };
+  }
+  return { blocked: false };
+}
+
+function recordAuthFailure(ip) {
+  const now = Date.now();
+  const rec = authAttempts.get(ip);
+  if (!rec || now > rec.resetAt) {
+    authAttempts.set(ip, { count: 1, resetAt: now + AUTH_WINDOW_MS });
+  } else {
+    rec.count += 1;
+  }
+}
+
+function validateVideoHeader(filePath, ext) {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(16);
+    const bytesRead = fs.readSync(fd, buf, 0, 16, 0);
+    fs.closeSync(fd);
+    if (bytesRead < 8) return false;
+    if (ext === '.webm') {
+      return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+    }
+    const atom = buf.slice(4, 8).toString('ascii');
+    return ['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip'].includes(atom);
+  } catch {
+    return false;
+  }
+}
+
+function notifyLead(kind, summaryText) {
+  const botToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chatId = String(process.env.TELEGRAM_CHAT_ID || '').trim();
+  if (botToken && chatId) {
+    fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text: `[Future Guitarist · ${kind}]\n${summaryText}` }),
+    }).catch(() => {});
+  }
+  const webhookUrl = String(process.env.LEAD_WEBHOOK_URL || '').trim();
+  if (webhookUrl) {
+    fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, summary: summaryText, timestamp: new Date().toISOString() }),
+    }).catch(() => {});
+  }
 }
 
 function sendJson(res, status, data) {
@@ -552,11 +635,35 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/auth') {
+      if (IS_PROD && !ADMIN_PASSCODE) {
+        return sendJson(res, 503, { error: 'Server misconfigured: ADMIN_PASSCODE is required in production.' });
+      }
+      const ip = getClientIp(req);
+      const rate = checkAuthRateLimit(ip);
+      if (rate.blocked) {
+        return sendJson(res, 429, { error: `Too many failed attempts. Try again in ${rate.retrySec}s.` });
+      }
       const body = await readJsonBody(req);
-      if (String(body.passcode || '') !== ADMIN_PASSCODE) {
+      if (!timingSafeEqualStr(String(body.passcode || ''), ADMIN_PASSCODE)) {
+        recordAuthFailure(ip);
         return sendJson(res, 401, { error: 'Invalid passcode' });
       }
+      authAttempts.delete(ip);
       return sendJson(res, 200, { token: signToken() });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/admin/backup') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const stamp = new Date().toISOString().slice(0, 10);
+      const snapshot = readStore();
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="future-guitarist-backup-${stamp}.json"`,
+        'Cache-Control': 'no-store',
+      });
+      return res.end(JSON.stringify(snapshot, null, 2));
     }
 
     if (req.method === 'GET' && pathname === '/api/admin/site') {
@@ -788,6 +895,10 @@ const server = http.createServer(async (req, res) => {
         fs.unlink(destPath, () => {});
         return sendJson(res, 400, { error: 'Empty video file.' });
       }
+      if (!validateVideoHeader(destPath, ext)) {
+        fs.unlink(destPath, () => {});
+        return sendJson(res, 400, { error: 'Invalid video container header. Upload a genuine MP4/WebM/MOV file.' });
+      }
       return sendJson(res, 201, { ok: true, videoFile: fileName, bytes: written });
     }
 
@@ -899,6 +1010,7 @@ const server = http.createServer(async (req, res) => {
       };
       current.courseEnrollments = [entry, ...(current.courseEnrollments || [])].slice(0, 200);
       writeStore(current);
+      notifyLead('Course Request', `${name} (${contact}) · ${course.title} (${paymentMethod})`);
       return sendJson(res, 201, { ok: true, enrollment: entry });
     }
 
@@ -983,6 +1095,37 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 404, { error: 'Course not found.' });
       }
 
+      const paymentRef = `Razorpay (${paymentId})`;
+      const existingEnrollment = (current.courseEnrollments || []).find(
+        (enr) => enr.paymentMethod === paymentRef && enr.accessCode
+      );
+      if (existingEnrollment) {
+        const existingCodeObj = (current.courseCodes || []).find(
+          (c) => c.code === existingEnrollment.accessCode
+        );
+        if (existingCodeObj) {
+          if (Array.isArray(existingCodeObj.redemptions) && !existingCodeObj.redemptions.includes(deviceId)) {
+            if (existingCodeObj.redemptions.length < (existingCodeObj.maxDevices || 2)) {
+              existingCodeObj.redemptions.push(deviceId);
+              writeStore(current);
+            }
+          }
+          const token = signCourseToken(courseId, existingCodeObj.code, existingEnrollment.name || name, deviceId);
+          return sendJson(res, 200, {
+            ok: true,
+            idempotent: true,
+            accessCode: existingCodeObj.code,
+            courseToken: token,
+            deviceId,
+            studentLabel: `${existingEnrollment.name || name} · ${existingCodeObj.code}`,
+            course: {
+              ...course,
+              lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
+            },
+          });
+        }
+      }
+
       const code = `DAV-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
       const newCode = {
         code,
@@ -1002,12 +1145,13 @@ const server = http.createServer(async (req, res) => {
         priceInr: Number(course.priceInr || 0),
         name,
         contact,
-        paymentMethod: `Razorpay (${paymentId})`,
+        paymentMethod: paymentRef,
         status: 'paid',
         accessCode: code,
       };
       current.courseEnrollments = [paidEntry, ...(current.courseEnrollments || [])].slice(0, 200);
       writeStore(current);
+      notifyLead('Paid Course', `${name} (${contact}) unlocked ${course.title} ₹${course.priceInr} · Code ${code}`);
 
       const token = signCourseToken(courseId, code, name, deviceId);
       return sendJson(res, 200, {
@@ -1021,6 +1165,58 @@ const server = http.createServer(async (req, res) => {
           lessons: (course.lessons || []).map((l) => ({ ...l, locked: false })),
         },
       });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/webhooks/razorpay') {
+      const secrets = readSecrets();
+      const whSecret = String(process.env.RAZORPAY_WEBHOOK_SECRET || secrets.razorpayWebhookSecret || '').trim();
+      const sig = String(req.headers['x-razorpay-signature'] || '').trim();
+      if (!whSecret || !sig) {
+        return sendJson(res, 400, { error: 'Webhook secret or signature missing.' });
+      }
+      const rawBody = await readRawBody(req);
+      const expectedSig = crypto.createHmac('sha256', whSecret).update(rawBody).digest('hex');
+      if (!timingSafeEqualStr(sig, expectedSig)) {
+        return sendJson(res, 403, { error: 'Invalid webhook signature.' });
+      }
+      const event = JSON.parse(rawBody || '{}');
+      if (event.event === 'payment.captured') {
+        const pay = event.payload?.payment?.entity || {};
+        const paymentId = String(pay.id || '').trim();
+        const notes = pay.notes || {};
+        const courseId = String(notes.courseId || '').trim();
+        const name = String(notes.studentName || 'Student').trim().slice(0, 120);
+        const contact = String(notes.studentContact || pay.contact || pay.email || '').trim().slice(0, 120);
+        const current = readStore();
+        const paymentRef = `Razorpay (${paymentId})`;
+        const exists = (current.courseEnrollments || []).some((e) => e.paymentMethod === paymentRef);
+        const course = (current.courses || []).find((c) => c.id === courseId);
+        if (!exists && paymentId && course) {
+          const code = `DAV-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+          current.courseCodes = [
+            { code, courseId, studentName: name, maxDevices: 2, redemptions: [], createdAt: new Date().toISOString() },
+            ...(current.courseCodes || []),
+          ].slice(0, 200);
+          current.courseEnrollments = [
+            {
+              id: crypto.randomUUID(),
+              createdAt: new Date().toISOString(),
+              courseId,
+              courseTitle: course.title,
+              priceInr: Number(course.priceInr || 0),
+              name,
+              contact,
+              paymentMethod: paymentRef,
+              status: 'paid',
+              accessCode: code,
+            },
+            ...(current.courseEnrollments || []),
+          ].slice(0, 200);
+          writeStore(current);
+          notifyLead('Webhook Paid Course', `${name} (${contact}) · ${course.title} · Code ${code}`);
+        }
+      }
+      return sendJson(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && pathname === '/api/courses/redeem') {
@@ -1124,13 +1320,24 @@ const server = http.createServer(async (req, res) => {
       if (!body.name || !body.contact) {
         return sendJson(res, 400, { error: 'Name and contact required' });
       }
+      const dayLabel = String(body.dayLabel || '').slice(0, 80);
+      const slotLabel = String(body.slotLabel || '').slice(0, 40);
       const current = readStore();
+      if (dayLabel && slotLabel) {
+        const clash = (current.inquiries || []).some(
+          (i) => i.dayLabel === dayLabel && i.slotLabel === slotLabel
+        );
+        if (clash) {
+          return sendJson(res, 409, { error: 'This time slot was just reserved. Please pick another slot.' });
+        }
+      }
       const entry = {
         id: crypto.randomUUID(),
         createdAt: new Date().toISOString(),
+        status: 'new',
         sessionType: String(body.sessionType || ''),
-        dayLabel: String(body.dayLabel || ''),
-        slotLabel: String(body.slotLabel || ''),
+        dayLabel,
+        slotLabel,
         duration: Number(body.duration || 30),
         level: String(body.level || ''),
         name: String(body.name).slice(0, 120),
@@ -1139,7 +1346,25 @@ const server = http.createServer(async (req, res) => {
       };
       current.inquiries = [entry, ...(current.inquiries || [])].slice(0, 200);
       writeStore(current);
+      broadcastUpdate(toPublicSite(current));
+      notifyLead('New Booking', `${entry.name} (${entry.contact}) · ${entry.sessionType} · ${dayLabel} ${slotLabel} IST`);
       return sendJson(res, 201, { ok: true, inquiry: entry });
+    }
+
+    if (req.method === 'PATCH' && pathname.startsWith('/api/inquiries/')) {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const id = pathname.slice('/api/inquiries/'.length);
+      const body = await readJsonBody(req);
+      const allowedStatuses = new Set(['new', 'contacted', 'trial-done', 'enrolled']);
+      const nextStatus = allowedStatuses.has(body.status) ? body.status : 'new';
+      const current = readStore();
+      current.inquiries = (current.inquiries || []).map((item) =>
+        item.id === id ? { ...item, status: nextStatus } : item
+      );
+      writeStore(current);
+      return sendJson(res, 200, { ok: true, inquiries: current.inquiries });
     }
 
     if (req.method === 'DELETE' && pathname.startsWith('/api/inquiries/')) {
@@ -1150,6 +1375,7 @@ const server = http.createServer(async (req, res) => {
       const current = readStore();
       current.inquiries = (current.inquiries || []).filter((item) => item.id !== id);
       writeStore(current);
+      broadcastUpdate(toPublicSite(current));
       return sendJson(res, 200, { ok: true, inquiries: current.inquiries });
     }
 

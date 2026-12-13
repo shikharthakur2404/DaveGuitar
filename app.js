@@ -3,8 +3,18 @@ const VISITOR_THEME_KEY = 'stringsDuetVisitorTheme';
 const COURSE_TOKENS_KEY = 'stringsDuetCourseTokens';
 const DEVICE_ID_KEY = 'stringsDuetDeviceId';
 const TOKEN_KEY = 'stringsDuetAdminToken';
+const LANG_KEY = 'stringsDuetLang';
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 const FALLBACK_SITE = {
   theme: 'amber-studio',
@@ -92,14 +102,24 @@ const PA_COPY = {
   ctaPrimary: 'ਟ੍ਰਾਇਲ ਕਲਾਸ ਬੁੱਕ ਕਰੋ',
   ctaSecondary: 'ਕਵਰਜ਼ ਦੇਖੋ',
   listenHeading: 'ਚੋਣਵੇਂ ਗਿਟਾਰ ਕਵਰਜ਼',
+  coursesHeading: 'ਗਿਟਾਰ ਕੋਰਸ',
   classesHeading: 'ਤਜਰਬਾ ਅਤੇ ਕਲਾਸਾਂ',
   contactHeading: 'ਕਾਲ ਜਾਂ ਟ੍ਰਾਇਲ ਕਲਾਸ ਬੁੱਕ ਕਰੋ',
+  confirmBtn: 'ਸਲਾਟ ਪੱਕਾ ਕਰੋ',
+  errNoSlot: 'ਕਿਰਪਾ ਕਰਕੇ ਉਪਲਬਧ ਦਿਨ ਅਤੇ ਸਮਾਂ ਚੁਣੋ।',
+  errNoName: 'ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਨਾਮ ਅਤੇ ਫ਼ੋਨ/WhatsApp ਨੰਬਰ ਭਰੋ।',
+  whatsappFallback: 'ਦਵਿੰਦਰ ਸਰ ਨੂੰ WhatsApp ਕਰੋ ↗',
 };
 
 let siteState = structuredClone(FALLBACK_SITE);
 let adminFullData = null;
 let serverOnline = false;
 let activeLang = 'en';
+try {
+  if (localStorage.getItem(LANG_KEY) === 'pa') activeLang = 'pa';
+} catch {
+  activeLang = 'en';
+}
 let activeId = '';
 let activeFilter = 'all';
 let searchQuery = '';
@@ -411,8 +431,11 @@ function applyCopyAndLanguage() {
   else heroSecondaryCta.textContent = isPa ? PA_COPY.ctaSecondary : 'Watch Covers';
 
   listenHeading.textContent = isPa ? PA_COPY.listenHeading : 'Selected Performances';
+  const coursesHeadEl = document.getElementById('coursesHeading');
+  if (coursesHeadEl) coursesHeadEl.textContent = isPa ? PA_COPY.coursesHeading : 'Structured Guitar Courses';
   classesHeading.textContent = isPa ? PA_COPY.classesHeading : 'Experience & Classes';
   contactHeading.textContent = isPa ? PA_COPY.contactHeading : 'Book a Call or Trial Class';
+  if (confirmBookingBtn) confirmBookingBtn.textContent = isPa ? PA_COPY.confirmBtn : 'Confirm Slot';
   contactLocationDd.textContent = p.locationText || FALLBACK_SITE.profile.locationText;
 }
 
@@ -481,11 +504,11 @@ function renderPlaylist() {
         ? '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>'
         : '';
       return `
-        <button type="button" class="track-row${active}" data-id="${video.id}">
-          <img src="${thumbUrl(video.id)}" alt="" class="track-thumb" loading="lazy" />
+        <button type="button" class="track-row${active}" data-id="${escHtml(video.id)}">
+          <img src="${escHtml(thumbUrl(video.id))}" alt="" class="track-thumb" loading="lazy" />
           <span class="track-info">
-            <span class="track-title-wrap">${eq}<span class="track-title">${video.title}</span></span>
-            <span class="track-meta">${(video.categories || []).join(' · ')} · ${video.duration || ''}</span>
+            <span class="track-title-wrap">${eq}<span class="track-title">${escHtml(video.title)}</span></span>
+            <span class="track-meta">${escHtml((video.categories || []).join(' · '))} · ${escHtml(video.duration || '')}</span>
           </span>
         </button>
       `;
@@ -506,11 +529,11 @@ function renderClasses() {
       (item) => `
       <article class="exp-item">
         <div class="exp-head">
-          <h3>${item.title}</h3>
-          <span class="exp-meta">${item.meta}</span>
+          <h3>${escHtml(item.title)}</h3>
+          <span class="exp-meta">${escHtml(item.meta)}</span>
         </div>
-        <p class="exp-role">${item.role}</p>
-        <p class="exp-desc">${item.desc}</p>
+        <p class="exp-role">${escHtml(item.role)}</p>
+        <p class="exp-desc">${escHtml(item.desc)}</p>
       </article>
     `
     )
@@ -591,14 +614,21 @@ function buildUpcomingDays() {
       timeZone: 'Asia/Kolkata',
       month: 'short',
     }).format(target);
+    const fullLabel = `${DAY_NAMES[parts.dayOfWeek]}, ${parts.day} ${monthName} ${parts.year}`;
+    const reserved = new Set(
+      (siteState.reservedSlots || [])
+        .filter((r) => r.dayLabel === fullLabel)
+        .map((r) => r.slotLabel)
+    );
+    const openSlots = slots.filter((s) => !reserved.has(s.label));
 
     days.push({
       offset,
       dayOfWeek: parts.dayOfWeek,
       shortDay: offset === 0 ? 'Today' : DAY_SHORT[parts.dayOfWeek],
-      fullLabel: `${DAY_NAMES[parts.dayOfWeek]}, ${parts.day} ${monthName} ${parts.year}`,
+      fullLabel,
       parts,
-      slots,
+      slots: openSlots,
     });
   }
 
@@ -683,7 +713,13 @@ function renderDayStrip() {
 function renderSlotGrid() {
   const day = upcomingDays[selectedDayIndex];
   if (!day || day.slots.length === 0) {
-    slotGrid.innerHTML = '<div class="slot-empty">No open slots on this day.</div>';
+    const cleanPhone = sanitizePhone(siteState.profile?.phone).replace(/^\+/, '');
+    const waHref =
+      cleanPhone.length >= 10
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent('Hi Davinder Sir, I would like to book a guitar trial class.')}`
+        : escHtml(siteState.profile?.youtubeUrl || 'https://www.youtube.com/@Futureguitarist');
+    const waLabel = activeLang === 'pa' ? PA_COPY.whatsappFallback : 'Message Davinder on WhatsApp ↗';
+    slotGrid.innerHTML = `<div class="slot-empty">No open slots on this day. <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="link-btn">${escHtml(waLabel)}</a></div>`;
     return;
   }
 
@@ -949,7 +985,7 @@ function renderCourseModal() {
       coursePaywall.hidden = true;
       const watermarkHtml =
         unlocked && studentLabel
-          ? `<div class="video-watermark" aria-hidden="true">${studentLabel.replace(/</g, '&lt;')} · Future Guitarist</div>`
+          ? `<div class="video-watermark" aria-hidden="true">${escHtml(studentLabel)} · Future Guitarist</div>`
           : '';
       if (lesson.sourceType === 'upload' && lesson.videoFile) {
         const streamSrc = `/api/courses/stream/${encodeURIComponent(course.id)}/${encodeURIComponent(lesson.id)}?token=${encodeURIComponent(token || '')}`;
@@ -1234,11 +1270,11 @@ bookingForm.addEventListener('submit', async (event) => {
   const note = noteInput.value.trim();
 
   if (!day || !slot) {
-    formNote.textContent = 'Please select an available day and time slot.';
+    formNote.textContent = activeLang === 'pa' ? PA_COPY.errNoSlot : 'Please select an available day and time slot.';
     return;
   }
   if (!name || !contact) {
-    formNote.textContent = 'Please enter your name and phone/WhatsApp number.';
+    formNote.textContent = activeLang === 'pa' ? PA_COPY.errNoName : 'Please enter your name and phone/WhatsApp number.';
     return;
   }
 
@@ -1263,13 +1299,29 @@ bookingForm.addEventListener('submit', async (event) => {
 
   if (serverOnline) {
     try {
-      await fetch('/api/inquiries', {
+      const bookRes = await fetch('/api/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      if (!bookRes.ok) {
+        const errData = await bookRes.json().catch(() => ({}));
+        formNote.textContent = errData.error || 'Could not reserve that slot. Pick another time.';
+        await fetchPublicSite();
+        buildUpcomingDays();
+        renderDayStrip();
+        renderSlotGrid();
+        return;
+      }
+      siteState.reservedSlots = [
+        ...(siteState.reservedSlots || []),
+        { dayLabel: day.fullLabel, slotLabel: slot.label },
+      ];
+      buildUpcomingDays();
+      renderDayStrip();
+      renderSlotGrid();
     } catch {
-      // still proceed with calendar/WhatsApp UX
+      // still allow calendar/WhatsApp handoff if connection drops temporarily
     }
   }
 
@@ -1526,20 +1578,36 @@ function renderAdminInbox() {
     return;
   }
   adminInboxList.innerHTML = inquiries
-    .map(
-      (item) => `
+    .map((item) => {
+      const tel = sanitizePhone(item.contact);
+      const waDigits = tel.replace(/^\+/, '');
+      const status = item.status || 'new';
+      const callLink = tel.length >= 10 ? `<a href="tel:${escHtml(tel)}" class="btn btn-secondary btn-sm">Call</a>` : '';
+      const waLink =
+        waDigits.length >= 10
+          ? `<a href="https://wa.me/${escHtml(waDigits)}?text=${encodeURIComponent(`Hi ${item.name || ''}, following up from Future Guitarist (Sector 70 Mohali) regarding your ${item.sessionType || 'guitar class'}.`)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">WhatsApp</a>`
+          : '';
+      return `
       <div class="admin-item-row">
         <div class="admin-item-meta">
-          <strong>${item.name} · ${item.sessionType}</strong>
-          <small>${item.dayLabel} at ${item.slotLabel} IST · ${item.contact} · ${item.level}</small>
-          ${item.note ? `<small>${item.note}</small>` : ''}
+          <strong>${escHtml(item.name)} · ${escHtml(item.sessionType)}</strong>
+          <small>${escHtml(item.dayLabel)} at ${escHtml(item.slotLabel)} IST · ${escHtml(item.contact)} · ${escHtml(item.level)}</small>
+          ${item.note ? `<small>${escHtml(item.note)}</small>` : ''}
         </div>
         <div class="admin-row-actions">
-          <button type="button" class="btn btn-danger btn-sm" data-del-inquiry="${item.id}">Delete</button>
+          <select class="lead-status-select" data-lead-status="${escHtml(item.id)}" aria-label="Lead status">
+            <option value="new"${status === 'new' ? ' selected' : ''}>New</option>
+            <option value="contacted"${status === 'contacted' ? ' selected' : ''}>Contacted</option>
+            <option value="trial-done"${status === 'trial-done' ? ' selected' : ''}>Trial Done</option>
+            <option value="enrolled"${status === 'enrolled' ? ' selected' : ''}>Enrolled</option>
+          </select>
+          ${callLink}
+          ${waLink}
+          <button type="button" class="btn btn-danger btn-sm" data-del-inquiry="${escHtml(item.id)}">Delete</button>
         </div>
       </div>
-    `
-    )
+    `;
+    })
     .join('');
 }
 
@@ -1678,11 +1746,11 @@ function renderAdminCourses() {
               return `
                 <div class="admin-item-row">
                   <div class="admin-item-meta">
-                    <strong>${c.code} · ${c.studentName || 'Student'}</strong>
-                    <small>${course ? course.title : c.courseId} · ${usedDevices}/${maxDevices} devices</small>
+                    <strong>${escHtml(c.code)} · ${escHtml(c.studentName || 'Student')}</strong>
+                    <small>${escHtml(course ? course.title : c.courseId)} · ${usedDevices}/${maxDevices} devices</small>
                   </div>
                   <div class="admin-row-actions">
-                    <button type="button" class="btn btn-danger btn-sm" data-del-code="${c.code}">Revoke</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-del-code="${escHtml(c.code)}">Revoke</button>
                   </div>
                 </div>
               `;
@@ -1700,16 +1768,16 @@ function renderAdminCourses() {
               (e) => `
               <div class="admin-item-row">
                 <div class="admin-item-meta">
-                  <strong>${e.name} · ${e.courseTitle} (${formatPriceInr(e.priceInr)})</strong>
-                  <small>${e.contact} · ${e.paymentMethod} · ${e.status === 'paid' || e.status === 'approved' ? `${e.status === 'paid' ? 'Paid' : 'Approved'} · Code: ${e.accessCode}` : 'Pending'}</small>
+                  <strong>${escHtml(e.name)} · ${escHtml(e.courseTitle)} (${formatPriceInr(e.priceInr)})</strong>
+                  <small>${escHtml(e.contact)} · ${escHtml(e.paymentMethod)} · ${e.status === 'paid' || e.status === 'approved' ? `${e.status === 'paid' ? 'Paid' : 'Approved'} · Code: ${escHtml(e.accessCode)}` : 'Pending'}</small>
                 </div>
                 <div class="admin-row-actions">
                   ${
                     e.status === 'pending'
-                      ? `<button type="button" class="btn btn-primary btn-sm" data-approve-enroll="${e.id}:${e.courseId}:${e.name.replace(/"/g, '')}">Approve &amp; Code</button>`
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-approve-enroll="${escHtml(e.id)}:${escHtml(e.courseId)}:${escHtml(String(e.name || '').replace(/:/g, ''))}">Approve &amp; Code</button>`
                       : ''
                   }
-                  <button type="button" class="btn btn-danger btn-sm" data-del-enroll="${e.id}">Delete</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-del-enroll="${escHtml(e.id)}">Delete</button>
                 </div>
               </div>
             `
@@ -1775,12 +1843,9 @@ adminLoginForm.addEventListener('submit', async (event) => {
     }
   }
 
-  if (passcode === '7070') {
-    sessionStorage.setItem(TOKEN_KEY, 'local-session');
-    await handleRoute();
-  } else {
-    adminAuthError.textContent = 'Invalid passcode.';
-  }
+  adminAuthError.textContent = serverOnline
+    ? 'Invalid passcode.'
+    : 'Start the Node server (node server.js) to unlock Control Desk securely.';
 });
 
 adminTabs.addEventListener('click', (event) => {
@@ -2341,6 +2406,26 @@ saveAdminAllBtn.addEventListener('click', async () => {
   adminSaveStatus.textContent = 'Published live.';
 });
 
+adminInboxList.addEventListener('change', async (event) => {
+  const sel = event.target.closest('[data-lead-status]');
+  if (!sel || !serverOnline || !getToken()) return;
+  const id = sel.getAttribute('data-lead-status');
+  const status = sel.value;
+  await fetch(`/api/inquiries/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({ status }),
+  });
+  if (adminFullData) {
+    adminFullData.inquiries = (adminFullData.inquiries || []).map((i) =>
+      i.id === id ? { ...i, status } : i
+    );
+  }
+});
+
 adminInboxList.addEventListener('click', async (event) => {
   const delBtn = event.target.closest('[data-del-inquiry]');
   if (!delBtn) return;
@@ -2356,6 +2441,23 @@ adminInboxList.addEventListener('click', async (event) => {
   }
   renderAdminInbox();
 });
+
+const downloadBackupBtn = document.getElementById('downloadBackupBtn');
+if (downloadBackupBtn) {
+  downloadBackupBtn.addEventListener('click', async () => {
+    if (!serverOnline || !getToken()) return;
+    const res = await fetch('/api/admin/backup', {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `future-guitarist-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
 
 /* ---------- Public Controls ---------- */
 const PATH_RECOMMENDATIONS = {
@@ -2695,8 +2797,60 @@ function setPublicTheme(themeName) {
 
 function toggleLanguage() {
   activeLang = activeLang === 'en' ? 'pa' : 'en';
+  try {
+    localStorage.setItem(LANG_KEY, activeLang);
+  } catch {
+    // ignore storage errors
+  }
   applyCopyAndLanguage();
+  renderSlotGrid();
 }
+
+// Legal Policies Modal (Razorpay & Compliance)
+const legalModal = document.getElementById('legalModal');
+const legalModalBackdrop = document.getElementById('legalModalBackdrop');
+const closeLegalModalBtn = document.getElementById('closeLegalModalBtn');
+const legalModalTitle = document.getElementById('legalModalTitle');
+const legalModalBody = document.getElementById('legalModalBody');
+
+const LEGAL_COPY = {
+  terms: {
+    title: 'Terms of Service',
+    html: '<p>Course access is licensed for personal practice on up to 2 browser devices per student code. Sharing, re-uploading, or redistributing private course videos or PDF tabs is prohibited.</p><h4>Classes & Scheduling</h4><p>Sector 70 Mohali home studio and online Zoom/Meet slots must be booked using genuine contact details. Rescheduling requires at least 4 hours notice in IST.</p>',
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    html: '<p>Student and parent names, phone/WhatsApp numbers, and skill goals are collected solely to schedule guitar trial sessions, share Google Meet/Zoom links, or deliver purchased course access codes.</p><p>Exact studio house details in Sector 70, Mohali are shared privately upon confirmed booking. Contact details are never sold or shared with third-party marketers.</p>',
+  },
+  refunds: {
+    title: 'Refund & Cancellation Policy',
+    html: '<p>Every paid course includes a free Lesson 1 preview before purchase. If you face technical issues or are dissatisfied within 7 days of purchasing a course (before downloading tabs or completing live bonus classes), contact Davinder via WhatsApp or phone for a review or full refund within 5 to 7 business days via the original payment method.</p>',
+  },
+};
+
+function openLegalModal(kind) {
+  const doc = LEGAL_COPY[kind];
+  if (!doc || !legalModal) return;
+  legalModalTitle.textContent = doc.title;
+  legalModalBody.innerHTML = doc.html;
+  legalModal.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLegalModal() {
+  if (!legalModal) return;
+  legalModal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+document.querySelectorAll('[data-legal]').forEach((btn) => {
+  btn.addEventListener('click', () => openLegalModal(btn.getAttribute('data-legal')));
+});
+if (legalModalBackdrop) legalModalBackdrop.addEventListener('click', closeLegalModal);
+if (closeLegalModalBtn) closeLegalModalBtn.addEventListener('click', closeLegalModal);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && legalModal && !legalModal.hidden) closeLegalModal();
+});
 
 langToggleBtn.addEventListener('click', toggleLanguage);
 mobileLangBtn.addEventListener('click', () => {
@@ -2755,11 +2909,12 @@ function observeReveals() {
   });
 }
 
-// Ambient Stage Dust / Snow Particles Canvas
-let particlesActive = true;
+// Ambient Stage Dust / Snow Particles Canvas (default off on mobile for battery & smoothness)
+let particlesActive = window.innerWidth > 680;
 function initStudioParticles() {
   const canvas = document.getElementById('studioParticles');
   if (!canvas || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (!particlesActive) canvas.style.opacity = '0';
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
@@ -2818,6 +2973,9 @@ function initStudioDock() {
   if (!dock || !form || !input || !resultsEl) return;
 
   if (fxBtn) {
+    fxBtn.setAttribute('aria-pressed', String(particlesActive));
+    const lbl = fxBtn.querySelector('span');
+    if (lbl) lbl.textContent = particlesActive ? 'FX On' : 'FX Off';
     fxBtn.addEventListener('click', () => {
       particlesActive = !particlesActive;
       fxBtn.setAttribute('aria-pressed', String(particlesActive));
