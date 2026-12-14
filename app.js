@@ -109,9 +109,19 @@ const PA_COPY = {
   trust3: 'ਪ੍ਰੈਕਟਿਸ ਟੈਬਸ ਤੇ WhatsApp ਮਦਦ',
   pathSub: 'ਪੱਕਾ ਨਹੀਂ ਕਿੱਥੋਂ ਸ਼ੁਰੂ ਕਰੀਏ?',
   pathTitle: 'ਆਪਣਾ ਗਿਟਾਰ ਰਸਤਾ ਚੁਣੋ',
-  faqHeading: 'ਆਮ ਸਵਾਲ: ਫੀਸ, ਟ੍ਰਾਇਲ ਅਤੇ ਇਮਤਿਹਾਨ',
+  faqHeading: 'ਆਮ ਸਵਾਲ: ਫੀਸ, ਟ੍ਰਾਇਲ ਅਤੇ ਪਹਿਲਾ ਗਿਟਾਰ ਗਾਈਡ',
+  buyerGuideSummary: 'ਪਹਿਲਾ ਗਿਟਾਰ ਖਰੀਦਣਾ ਹੈ? ਉਮਰ ਮੁਤਾਬਕ ਸਾਈਜ਼ ਅਤੇ ਬਜਟ ਗਾਈਡ ਦੇਖੋ',
+  faqQ1: 'ਕੀ ਪਹਿਲੀ ਟ੍ਰਾਇਲ ਕਲਾਸ ਤੋਂ ਪਹਿਲਾਂ ਗਿਟਾਰ ਖਰੀਦਣਾ ਜ਼ਰੂਰੀ ਹੈ?',
+  faqA1: 'ਨਹੀਂ। ਸੈਕਟਰ 70 ਮੋਹਾਲੀ ਸਟੂਡੀਓ ਵਿੱਚ ਟ੍ਰਾਇਲ ਸੈਸ਼ਨ ਲਈ ਅਕੌਸਟਿਕ ਤੇ ਇਲੈਕਟ੍ਰਿਕ ਗਿਟਾਰ ਤਿਆਰ ਰੱਖੇ ਹਨ। ਵਿਦਿਆਰਥੀ ਦੇ ਪੱਕੇ ਹੋਣ ਮਗਰੋਂ ਦਵਿੰਦਰ ਸਰ ਖੁਦ ਸਹੀ ਬਜਟ ਗਿਟਾਰ ਚੁਣਨ ਵਿੱਚ ਮਦਦ ਕਰਦੇ ਹਨ।',
+  faqQ2: 'ਬੈਚ ਦਾ ਸਮਾਂ, ਘੱਟੋ-ਘੱਟ ਉਮਰ ਅਤੇ ਮਹੀਨਾਵਾਰ ਫੀਸ ਕੀ ਹੈ?',
+  faqA2: '6+ ਸਾਲ (ਸਕੂਲ ਵਿਦਿਆਰਥੀ ਅਤੇ ਕੰਮਕਾਜੀ ਬਾਲਗ) ਸ਼ਾਮਲ ਹੋ ਸਕਦੇ ਹਨ। ਹਫ਼ਤੇ ਦੇ ਬੈਚ ਸ਼ਾਮ 5:00 ਤੋਂ 8:30 ਵਜੇ IST ਅਤੇ ਵੀਕੈਂਡ ਸਵੇਰ ਦੇ ਸਲਾਟ ਹਨ। ਫੀਸ ਬਾਰੇ 15-ਮਿੰਟ ਦੀ ਕਾਲ ਵਿੱਚ ਸਾਫ਼ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ।',
+  faqQ3: 'ਕੀ ਤੁਸੀਂ ਪ੍ਰਾਚੀਨ ਕਲਾ ਕੇਂਦਰ ਗਿਟਾਰ ਇਮਤਿਹਾਨਾਂ ਦੀ ਤਿਆਰੀ ਕਰਵਾਉਂਦੇ ਹੋ?',
+  faqA3: 'ਹਾਂ। ਪ੍ਰਾਚੀਨ ਕਲਾ ਕੇਂਦਰ ਵਿੱਚ ਗਿਟਾਰ ਫੈਕਲਟੀ ਵਜੋਂ ਦਵਿੰਦਰ ਗ੍ਰੇਡਡ ਡਿਪਲੋਮਿਆਂ ਲਈ ਅਕੌਸਟਿਕ, ਭਾਰਤੀ ਤੇ ਵੈਸਟਰਨ ਤਕਨੀਕ, ਅਤੇ ਥਿਊਰੀ ਦੀ ਪੂਰੀ ਤਿਆਰੀ ਕਰਵਾਉਂਦੇ ਹਨ।',
+  faqQ4: 'ਪੇਡ ਕੋਰਸਾਂ ਨਾਲ ਮਿਲਣ ਵਾਲੀਆਂ ਮੁਫ਼ਤ Sec 70 / Zoom ਕਲਾਸਾਂ ਕਿਵੇਂ ਕੰਮ ਕਰਦੀਆਂ ਹਨ?',
+  faqA4: 'Beginner ਕੋਰਸ (₹999) ਨਾਲ 1 ਲਾਈਵ ਕਲਾਸ ਅਤੇ Advanced (₹1,999) ਨਾਲ 2 ਲਾਈਵ ਸੈਸ਼ਨ (ਮੋਹਾਲੀ ਸਟੂਡੀਓ ਜਾਂ Zoom/Meet) 30 ਦਿਨਾਂ ਅੰਦਰ ਤੁਹਾਡੇ DAV-XXXX ਕੋਡ ਨਾਲ ਬੁੱਕ ਕੀਤੇ ਜਾ ਸਕਦੇ ਹਨ।',
   classesHeading: 'ਤਜਰਬਾ ਅਤੇ ਕਲਾਸਾਂ',
   contactHeading: 'ਕਾਲ ਜਾਂ ਟ੍ਰਾਇਲ ਕਲਾਸ ਬੁੱਕ ਕਰੋ',
+  contactSub: 'ਛੋਟੀ ਇੰਟਰੋ ਕਾਲ, ਸੈਕਟਰ 70 ਮੋਹਾਲੀ ਘਰ ਸਟੂਡੀਓ ਟ੍ਰਾਇਲ, ਜਾਂ ਪ੍ਰਾਈਵੇਟ 1-on-1 ਕਲਾਸ ਲਈ ਦਵਿੰਦਰ ਦੇ ਸ਼ੈਡਿਊਲ ਵਿੱਚੋਂ ਖਾਲੀ ਸਮਾਂ ਚੁਣੋ।',
   confirmBtn: 'ਸਲਾਟ ਪੱਕਾ ਕਰੋ',
   errNoSlot: 'ਕਿਰਪਾ ਕਰਕੇ ਉਪਲਬਧ ਦਿਨ ਅਤੇ ਸਮਾਂ ਚੁਣੋ।',
   errNoName: 'ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਨਾਮ ਅਤੇ ਫ਼ੋਨ/WhatsApp ਨੰਬਰ ਭਰੋ।',
@@ -479,13 +489,45 @@ function applyCopyAndLanguage() {
   const pathSubEl = document.getElementById('pathSub');
   const pathTitleEl = document.getElementById('pathTitle');
   const faqHeadEl = document.getElementById('faqHeading');
+  const buyerSumEl = document.getElementById('buyerGuideSummary');
+  const contactSubEl = document.getElementById('contactSub');
   if (pathSubEl) pathSubEl.textContent = isPa ? PA_COPY.pathSub : 'Not sure where to start?';
   if (pathTitleEl) pathTitleEl.textContent = isPa ? PA_COPY.pathTitle : 'Find Your Guitar Path';
-  if (faqHeadEl) faqHeadEl.textContent = isPa ? PA_COPY.faqHeading : 'Quick Answers: Fees, Trials & Exams';
+  const paPathMap = {
+    beginner: ['Starting from Zero', 'ਬਿਲਕੁਲ ਸ਼ੁਰੂ ਤੋਂ'],
+    fingerstyle: ['Bollywood & Fingerstyle', 'ਬਾਲੀਵੁੱਡ ਤੇ ਫਿੰਗਰਸਟਾਈਲ'],
+    advanced: ['Rock Solos & Grade Exams', 'ਰਾਕ ਸੋਲੋ ਤੇ ਗ੍ਰੇਡ ਇਮਤਿਹਾਨ'],
+  };
+  document.querySelectorAll('#pathPills [data-path]').forEach((b) => {
+    const pair = paPathMap[b.getAttribute('data-path')];
+    if (pair) b.textContent = isPa ? pair[1] : pair[0];
+  });
+  const bAgeLbl = document.getElementById('buyerAgeLabel');
+  const bBudLbl = document.getElementById('buyerBudgetLabel');
+  if (bAgeLbl) bAgeLbl.textContent = isPa ? 'ਵਿਦਿਆਰਥੀ ਦੀ ਉਮਰ / ਸਾਈਜ਼' : 'Student Age / Size';
+  if (bBudLbl) bBudLbl.textContent = isPa ? 'ਬਜਟ ਰੇਂਜ (ਭਾਰਤ)' : 'Budget Range (India)';
+  const paAgeMap = { kids: ['Ages 6-11 (36"-38")', 'ਉਮਰ 6-11 (36"-38")'], adult: ['Teens & Adults (39"-41")', 'ਨੌਜਵਾਨ ਤੇ ਬਾਲਗ (39"-41")'] };
+  document.querySelectorAll('#buyerAgePills [data-buyer-age]').forEach((b) => {
+    const pair = paAgeMap[b.getAttribute('data-buyer-age')];
+    if (pair) b.textContent = isPa ? pair[1] : pair[0];
+  });
+  if (faqHeadEl) faqHeadEl.textContent = isPa ? PA_COPY.faqHeading : 'Quick Answers: Fees, Trials & First Guitar Guide';
+  if (buyerSumEl) buyerSumEl.textContent = isPa ? PA_COPY.buyerGuideSummary : 'Buying Your First Guitar? Check Age Size & Honest Budget Guide';
+  if (contactSubEl) contactSubEl.textContent = isPa ? PA_COPY.contactSub : 'Pick an open time slot from Davinder’s schedule for a quick intro call, a Sector 70 Mohali house class trial, or private 1-on-1 tuition.';
+  [1, 2, 3, 4].forEach((n) => {
+    const qEl = document.getElementById(`faqQ${n}`);
+    const aEl = document.getElementById(`faqA${n}`);
+    if (qEl && qEl.dataset.en === undefined) qEl.dataset.en = qEl.textContent;
+    if (aEl && aEl.dataset.en === undefined) aEl.dataset.en = aEl.textContent;
+    if (qEl) qEl.textContent = isPa ? PA_COPY[`faqQ${n}`] : qEl.dataset.en;
+    if (aEl) aEl.textContent = isPa ? PA_COPY[`faqA${n}`] : aEl.dataset.en;
+  });
   classesHeading.textContent = isPa ? PA_COPY.classesHeading : 'Experience & Classes';
   contactHeading.textContent = isPa ? PA_COPY.contactHeading : 'Book a Call or Trial Class';
   if (confirmBookingBtn) confirmBookingBtn.textContent = isPa ? PA_COPY.confirmBtn : 'Confirm Slot';
   contactLocationDd.textContent = p.locationText || FALLBACK_SITE.profile.locationText;
+  if (typeof renderPathResult === 'function') renderPathResult();
+  if (typeof renderBuyerGuide === 'function') renderBuyerGuide();
 }
 
 function loadVideo(id, autoplay = false) {
@@ -721,17 +763,19 @@ function updateLiveCallStatus() {
       : 'India Standard Time (IST / Asia/Kolkata)';
 
   const cleanPhone = sanitizePhone(siteState.profile?.phone);
+  const isPa = activeLang === 'pa';
   if (cleanPhone.length >= 10) {
     callNowBtn.href = `tel:${cleanPhone}`;
-    callNowBtn.textContent = 'Call Davinder Now';
+    callNowBtn.textContent = isPa ? 'ਦਵਿੰਦਰ ਨੂੰ ਕਾਲ ਕਰੋ' : 'Call Davinder Now';
     const waDigits = cleanPhone.replace(/^\+/, '');
-    whatsappBtn.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(
-      'Hi Davinder Sir, I visited Future Guitarist and would like to inquire about guitar classes.'
-    )}`;
-    whatsappBtn.textContent = 'WhatsApp Now ↗';
+    const waGreeting = isPa
+      ? 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ ਦਵਿੰਦਰ ਸਰ, ਮੈਂ Future Guitarist ਵੈੱਬਸਾਈਟ ਤੋਂ ਗਿਟਾਰ ਕਲਾਸਾਂ/ਫੀਸ ਬਾਰੇ ਪੁੱਛਣਾ ਚਾਹੁੰਦਾ ਹਾਂ।'
+      : 'Sat Sri Akal / Hi Davinder Sir, I visited Future Guitarist and would like to ask about Sector 70 / Online guitar classes.';
+    whatsappBtn.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(waGreeting)}`;
+    whatsappBtn.textContent = isPa ? PA_COPY.whatsappFallback : 'WhatsApp Inquiry ↗';
   } else {
     callNowBtn.href = '#schedulerCard';
-    callNowBtn.textContent = 'Reserve a Call Slot →';
+    callNowBtn.textContent = isPa ? 'ਕਾਲ ਸਲਾਟ ਬੁੱਕ ਕਰੋ →' : 'Reserve a Call Slot →';
     whatsappBtn.href = siteState.profile?.youtubeUrl || 'https://www.youtube.com/@Futureguitarist';
     whatsappBtn.textContent = 'YouTube @Futureguitarist ↗';
   }
@@ -3022,25 +3066,40 @@ if (downloadBackupBtn) {
 const PATH_RECOMMENDATIONS = {
   beginner: {
     html: '<strong>Recommended:</strong> Beginner Guitar Foundation (₹999): master posture, open chords, and your first full Bollywood &amp; acoustic songs in weeks.',
+    paHtml: '<strong>ਸਿਫ਼ਾਰਸ਼:</strong> Beginner Guitar Foundation (₹999): ਸਹੀ ਪਕੜ, ਓਪਨ ਕਾਰਡਜ਼ ਤੇ ਪਹਿਲੇ ਬਾਲੀਵੁੱਡ/ਪੰਜਾਬੀ ਗੀਤ ਕਦਮ-ਦਰ-ਕਦਮ ਸਿੱਖੋ।',
     btnLabel: 'Watch Lesson 1 Free →',
+    paBtnLabel: 'ਪਹਿਲਾ ਸਬਕ ਮੁਫ਼ਤ ਦੇਖੋ →',
     action: 'course',
     courseId: 'beginner-guitar',
   },
   fingerstyle: {
     html: '<strong>Recommended:</strong> Pair a 1-on-1 Trial (Sector 70 Mohali / Zoom) with <em>Advanced Fingerstyle &amp; Electric Lead</em> to build melody + bass independence.',
+    paHtml: '<strong>ਸਿਫ਼ਾਰਸ਼:</strong> 1-on-1 ਟ੍ਰਾਇਲ (ਸੈਕਟਰ 70 ਮੋਹਾਲੀ / Zoom) ਤੇ <em>Advanced Fingerstyle</em> ਨਾਲ ਧੁਨ ਅਤੇ ਬੇਸ ਇਕੱਠੇ ਵਜਾਉਣਾ ਸਿੱਖੋ।',
     btnLabel: 'Book 1-on-1 Trial →',
+    paBtnLabel: '1-on-1 ਟ੍ਰਾਇਲ ਬੁੱਕ ਕਰੋ →',
     action: 'contact',
     level: 'Intermediate',
   },
   advanced: {
     html: '<strong>Recommended:</strong> Advanced Fingerstyle &amp; Electric Lead (₹1,999): bends, vibrato, iconic rock solos, and Pracheen Kala Kendra grade readiness.',
+    paHtml: '<strong>ਸਿਫ਼ਾਰਸ਼:</strong> Advanced Fingerstyle &amp; Electric Lead (₹1,999): ਸੋਲੋਜ਼, ਵਾਇਬ੍ਰੈਟੋ ਅਤੇ ਪ੍ਰਾਚੀਨ ਕਲਾ ਕੇਂਦਰ ਗ੍ਰੇਡ ਇਮਤਿਹਾਨ ਤਿਆਰੀ।',
     btnLabel: 'Preview Advanced Course →',
+    paBtnLabel: 'ਐਡਵਾਂਸਡ ਕੋਰਸ ਦੇਖੋ →',
     action: 'course',
     courseId: 'advanced-guitar',
   },
 };
 
 let activePathKey = 'beginner';
+function renderPathResult() {
+  if (!pathResultText || !pathActionBtn) return;
+  const rec = PATH_RECOMMENDATIONS[activePathKey];
+  if (!rec) return;
+  const isPa = activeLang === 'pa';
+  pathResultText.innerHTML = isPa ? rec.paHtml : rec.html;
+  pathActionBtn.textContent = isPa ? rec.paBtnLabel : rec.btnLabel;
+}
+
 if (pathPills && pathResultText && pathActionBtn) {
   pathPills.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-path]');
@@ -3049,8 +3108,7 @@ if (pathPills && pathResultText && pathActionBtn) {
     if (!PATH_RECOMMENDATIONS[key]) return;
     activePathKey = key;
     pathPills.querySelectorAll('[data-path]').forEach((b) => b.classList.toggle('active', b === btn));
-    pathResultText.innerHTML = PATH_RECOMMENDATIONS[key].html;
-    pathActionBtn.textContent = PATH_RECOMMENDATIONS[key].btnLabel;
+    renderPathResult();
     const resultRow = document.getElementById('pathResult');
     if (resultRow) {
       resultRow.classList.remove('is-swapping');
@@ -3569,12 +3627,384 @@ function strumActiveChord() {
 }
 
 if (toggleChordBtn && chordDrawer) {
+  const labModeTabs = document.getElementById('labModeTabs');
+  const labPaneChords = document.getElementById('labPaneChords');
+  const labPaneSongbook = document.getElementById('labPaneSongbook');
+  const labPaneSargam = document.getElementById('labPaneSargam');
+  const songbookPills = document.getElementById('songbookPills');
+  const songbookStrum = document.getElementById('songbookStrum');
+  const songbookCapo = document.getElementById('songbookCapo');
+  const songbookChordChips = document.getElementById('songbookChordChips');
+  const syncSongBpmBtn = document.getElementById('syncSongBpmBtn');
+  const learnSongbookBtn = document.getElementById('learnSongbookBtn');
+  const sargamThaatPills = document.getElementById('sargamThaatPills');
+  const playSargamBtn = document.getElementById('playSargamBtn');
+
+  const SONGBOOK_TRACKS = {
+    punjabi: {
+      label: 'Punjabi Pop Groove',
+      title: 'Punjabi Acoustic Progression (Capo Fret 2)',
+      capo: 'Capo: Fret 2',
+      strum: 'Strum: D · D U · U D U',
+      bpm: 96,
+      chords: ['Am', 'F', 'G', 'Em'],
+    },
+    pehle: {
+      label: 'Pehle Bhi Main',
+      title: 'Pehle Bhi Main (Acoustic Chords)',
+      capo: 'Capo: None',
+      strum: 'Strum: D · D U · U D U',
+      bpm: 88,
+      chords: ['Em', 'D', 'C', 'Bm'],
+    },
+    gulabi: {
+      label: 'Gulabi Aankhen',
+      title: 'Gulabi Aankhen (Rock / Unplugged)',
+      capo: 'Capo: None',
+      strum: 'Strum: D U D U · D U',
+      bpm: 112,
+      chords: ['Am', 'G', 'F', 'Em'],
+    },
+    dilto: {
+      label: 'Dil To Bachcha Hai Ji',
+      title: 'Dil To Bachcha Hai Ji (Unplugged)',
+      capo: 'Capo: Fret 1',
+      strum: 'Strum: D · U D U · D',
+      bpm: 84,
+      chords: ['Am', 'D', 'G', 'C'],
+    },
+  };
+
+  const SARGAM_THAATS = {
+    bilawal: {
+      title: 'Raga Bilawal · Shuddha Swaras (C Scale)',
+      notes: [
+        { swara: 'Sa', strIdx: 4, fret: 1, root: true },
+        { swara: 'Re', strIdx: 4, fret: 3 },
+        { swara: 'Ga', strIdx: 5, fret: 0 },
+        { swara: 'Ma', strIdx: 5, fret: 1 },
+        { swara: 'Pa', strIdx: 5, fret: 3 },
+        { swara: 'Dha', strIdx: 5, fret: 5 },
+        { swara: 'Ni', strIdx: 5, fret: 7 },
+        { swara: "Sa'", strIdx: 5, fret: 8, root: true },
+      ],
+    },
+    yaman: {
+      title: 'Raga Yaman (Kalyan) · Tivra Ma (PKK Exam Favorite)',
+      notes: [
+        { swara: 'Sa', strIdx: 4, fret: 1, root: true },
+        { swara: 'Re', strIdx: 4, fret: 3 },
+        { swara: 'Ga', strIdx: 5, fret: 0 },
+        { swara: "Ma'", strIdx: 5, fret: 2 },
+        { swara: 'Pa', strIdx: 5, fret: 3 },
+        { swara: 'Dha', strIdx: 5, fret: 5 },
+        { swara: 'Ni', strIdx: 5, fret: 7 },
+        { swara: "Sa'", strIdx: 5, fret: 8, root: true },
+      ],
+    },
+    bhairavi: {
+      title: 'Raga Bhairavi · Komal Re, Ga, Dha, Ni',
+      notes: [
+        { swara: 'Sa', strIdx: 4, fret: 1, root: true },
+        { swara: 're', strIdx: 4, fret: 2 },
+        { swara: 'ga', strIdx: 4, fret: 4 },
+        { swara: 'Ma', strIdx: 5, fret: 1 },
+        { swara: 'Pa', strIdx: 5, fret: 3 },
+        { swara: 'dha', strIdx: 5, fret: 4 },
+        { swara: 'ni', strIdx: 5, fret: 6 },
+        { swara: "Sa'", strIdx: 5, fret: 8, root: true },
+      ],
+    },
+  };
+
+  let activeLabMode = 'chords';
+  let activeSongKey = 'punjabi';
+  let activeThaatKey = 'bilawal';
+
+  function renderSongbookCard() {
+    const song = SONGBOOK_TRACKS[activeSongKey];
+    if (!song) return;
+    if (songbookPills && !songbookPills.innerHTML) {
+      songbookPills.innerHTML = Object.entries(SONGBOOK_TRACKS)
+        .map(
+          ([k, s]) =>
+            `<button type="button" class="filter-btn${k === activeSongKey ? ' active' : ''}" data-song-key="${k}">${s.label}</button>`
+        )
+        .join('');
+    }
+    if (songbookStrum) songbookStrum.textContent = song.strum;
+    if (songbookCapo) songbookCapo.textContent = `${song.capo} · ${song.bpm} BPM`;
+    if (syncSongBpmBtn) syncSongBpmBtn.textContent = `Sync ${song.bpm} BPM`;
+    if (songbookChordChips) {
+      songbookChordChips.innerHTML = song.chords
+        .map(
+          (ch, idx) =>
+            `<button type="button" class="filter-btn${idx === 0 ? ' active' : ''}" data-song-chord="${ch}">${ch}</button>`
+        )
+        .join('');
+    }
+    renderChordDiagram(song.chords[0]);
+    if (chordTitleEl) chordTitleEl.textContent = song.title;
+  }
+
+  function renderSargamFretboard(activeIdx = -1) {
+    const thaat = SARGAM_THAATS[activeThaatKey];
+    if (!thaat || !fretboardStage) return;
+    if (chordTitleEl) chordTitleEl.textContent = thaat.title;
+
+    const fretX = [56, 114, 172, 230, 288, 346, 404, 462, 520];
+    const strY = [26, 46, 66, 86, 106, 126];
+    const strNames = ['E', 'A', 'D', 'G', 'B', 'e'];
+
+    const stringsSvg = strY
+      .map(
+        (y, idx) => `
+        <text x="14" y="${y + 4}" fill="var(--text-dim)" font-size="11" font-weight="600">${strNames[idx]}</text>
+        <line x1="56" y1="${y}" x2="520" y2="${y}" stroke="rgba(220,210,195,${idx >= 4 ? '0.68' : '0.3'})" stroke-width="${(2.5 - idx * 0.3).toFixed(2)}" />
+      `
+      )
+      .join('');
+
+    const fretsSvg = fretX
+      .map((x, idx) => {
+        const w = idx === 0 ? 5 : 1.5;
+        const col = idx === 0 ? 'var(--text)' : 'rgba(220,210,195,0.22)';
+        const label = idx > 0 ? `<text x="${x - 29}" y="148" fill="var(--text-dim)" font-size="10" text-anchor="middle">${idx}</text>` : '';
+        return `<line x1="${x}" y1="20" x2="${x}" y2="132" stroke="${col}" stroke-width="${w}" />${label}`;
+      })
+      .join('');
+
+    const nodesSvg = thaat.notes
+      .map((n, idx) => {
+        const cx = n.fret === 0 ? 40 : fretX[n.fret] - 29;
+        const cy = strY[n.strIdx];
+        const freq = (OPEN_STRING_FREQS[n.strIdx] * Math.pow(2, n.fret / 12)).toFixed(2);
+        const isLit = idx === activeIdx;
+        const fill = isLit ? '#22c55e' : n.root ? 'var(--accent)' : 'var(--text)';
+        const textFill = isLit ? '#ffffff' : 'var(--btn-on-accent)';
+        return `
+          <g class="sargam-node" data-note-freq="${freq}" data-note-idx="${idx}" style="cursor:pointer">
+            <circle cx="${cx}" cy="${cy}" r="11.5" fill="${fill}" />
+            <text x="${cx}" y="${cy + 3.5}" fill="${textFill}" font-size="10" font-weight="700" text-anchor="middle">${n.swara}</text>
+          </g>
+        `;
+      })
+      .join('');
+
+    fretboardStage.innerHTML = `
+      <svg class="fretboard-svg" viewBox="0 0 540 156" role="img" aria-label="${escHtml(thaat.title)}">
+        <rect x="56" y="20" width="464" height="112" rx="4" fill="rgba(42,26,18,0.45)" />
+        ${fretsSvg}
+        ${stringsSvg}
+        ${nodesSvg}
+      </svg>
+    `;
+  }
+
+  function setLabMode(mode) {
+    activeLabMode = mode;
+    if (labModeTabs) {
+      labModeTabs.querySelectorAll('[data-lab-mode]').forEach((b) => {
+        const sel = b.getAttribute('data-lab-mode') === mode;
+        b.classList.toggle('active', sel);
+        b.setAttribute('aria-selected', String(sel));
+      });
+    }
+    if (labPaneChords) labPaneChords.hidden = mode !== 'chords';
+    if (labPaneSongbook) labPaneSongbook.hidden = mode !== 'songbook';
+    if (labPaneSargam) labPaneSargam.hidden = mode !== 'sargam';
+    if (strumChordBtn) strumChordBtn.hidden = mode === 'sargam';
+    if (playSargamBtn) playSargamBtn.hidden = mode !== 'sargam';
+
+    if (mode === 'chords') renderChordDiagram(activeChordKey);
+    else if (mode === 'songbook') renderSongbookCard();
+    else renderSargamFretboard(-1);
+  }
+
   renderChordDiagram(activeChordKey);
   toggleChordBtn.addEventListener('click', () => {
     const willOpen = chordDrawer.hidden;
     chordDrawer.hidden = !willOpen;
     toggleChordBtn.setAttribute('aria-expanded', String(willOpen));
-    toggleChordBtn.textContent = willOpen ? 'Hide Chord Trainer' : 'Chord Trainer';
+    toggleChordBtn.textContent = willOpen ? 'Hide Fretboard Lab' : 'Fretboard Lab';
+  });
+
+  if (labModeTabs) {
+    labModeTabs.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-lab-mode]');
+      if (!btn) return;
+      setLabMode(btn.getAttribute('data-lab-mode'));
+    });
+  }
+
+  if (songbookPills) {
+    songbookPills.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-song-key]');
+      if (!btn) return;
+      activeSongKey = btn.getAttribute('data-song-key');
+      songbookPills.querySelectorAll('[data-song-key]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderSongbookCard();
+      strumActiveChord();
+    });
+  }
+
+  if (songbookChordChips) {
+    songbookChordChips.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-song-chord]');
+      if (!btn) return;
+      const ch = btn.getAttribute('data-song-chord');
+      songbookChordChips.querySelectorAll('[data-song-chord]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderChordDiagram(ch);
+      if (chordTitleEl) chordTitleEl.textContent = `${SONGBOOK_TRACKS[activeSongKey].title} · ${ch}`;
+      strumActiveChord();
+    });
+  }
+
+  if (syncSongBpmBtn) {
+    syncSongBpmBtn.addEventListener('click', () => {
+      const song = SONGBOOK_TRACKS[activeSongKey];
+      if (!song) return;
+      setMetroBpm(song.bpm);
+      if (metronomeDrawer && toggleMetronomeBtn) {
+        metronomeDrawer.hidden = false;
+        toggleMetronomeBtn.setAttribute('aria-expanded', 'true');
+        toggleMetronomeBtn.textContent = 'Hide Metronome';
+      }
+      if (!metroRunning && metroToggleBtn) metroToggleBtn.click();
+    });
+  }
+
+  if (learnSongbookBtn) {
+    learnSongbookBtn.addEventListener('click', () => {
+      const song = SONGBOOK_TRACKS[activeSongKey];
+      if (song && noteInput) noteInput.value = `Want to learn songbook track: ${song.title}`;
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => nameInput?.focus(), 350);
+    });
+  }
+
+  if (sargamThaatPills) {
+    sargamThaatPills.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-thaat]');
+      if (!btn) return;
+      activeThaatKey = btn.getAttribute('data-thaat');
+      sargamThaatPills.querySelectorAll('[data-thaat]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderSargamFretboard(-1);
+    });
+  }
+
+  if (fretboardStage) {
+    fretboardStage.addEventListener('click', (event) => {
+      const node = event.target.closest('.sargam-node');
+      if (!node || activeLabMode !== 'sargam') return;
+      const freq = Number(node.getAttribute('data-note-freq'));
+      const idx = Number(node.getAttribute('data-note-idx'));
+      if (freq > 0) {
+        renderSargamFretboard(idx);
+        pluckGuitarTone(freq);
+        setTimeout(() => {
+          if (activeLabMode === 'sargam') renderSargamFretboard(-1);
+        }, 420);
+      }
+    });
+  }
+
+  if (playSargamBtn) {
+    playSargamBtn.addEventListener('click', () => {
+      const thaat = SARGAM_THAATS[activeThaatKey];
+      if (!thaat) return;
+      thaat.notes.forEach((n, idx) => {
+        const freq = OPEN_STRING_FREQS[n.strIdx] * Math.pow(2, n.fret / 12);
+        setTimeout(() => {
+          if (activeLabMode !== 'sargam') return;
+          renderSargamFretboard(idx);
+          pluckGuitarTone(freq);
+          if (idx === thaat.notes.length - 1) {
+            setTimeout(() => {
+              if (activeLabMode === 'sargam') renderSargamFretboard(-1);
+            }, 450);
+          }
+        }, idx * 290);
+      });
+    });
+  }
+}
+
+// First Guitar Buyer Guide Helper (Students & Parents)
+const buyerAgePills = document.getElementById('buyerAgePills');
+const buyerBudgetPills = document.getElementById('buyerBudgetPills');
+const buyerResultText = document.getElementById('buyerResultText');
+const buyerAskBtn = document.getElementById('buyerAskBtn');
+
+let buyerAgeKey = 'kids';
+let buyerBudgetKey = 'starter';
+
+const BUYER_RECOMMENDATIONS = {
+  'kids:starter': {
+    en: '<strong>Pick 38-inch Short Scale Acoustic (~₹4,200–₹6,000):</strong> Lighter string tension for young fingers (e.g. Kadence Frontier / Vault EA20 38"). Come to Trial #1 empty-handed and test Davinder’s studio guitars first!',
+    pa: '<strong>38-ਇੰਚ ਸ਼ਾਰਟ ਸਕੇਲ ਅਕੌਸਟਿਕ (~₹4,200–₹6,000):</strong> ਬੱਚਿਆਂ ਦੀਆਂ ਉਂਗਲਾਂ ਲਈ ਹਲਕੀ ਟੈਂਸ਼ਨ (ਜਿਵੇਂ Kadence/Vault 38")। ਪਹਿਲੀ ਟ੍ਰਾਇਲ ਕਲਾਸ ਲਈ ਬਿਨਾਂ ਗਿਟਾਰ ਆਓ, ਸਟੂਡੀਓ ਵਿੱਚ ਗਿਟਾਰ ਮੌਜੂਦ ਹਨ!',
+  },
+  'kids:value': {
+    en: '<strong>Pick 38-inch or Yamaha FS100C / F280 (~₹7,500–₹10,500):</strong> Clean fretboard action, zero fret buzz, and lasts through Pracheen Kala Kendra junior diplomas.',
+    pa: '<strong>38-ਇੰਚ ਜਾਂ Yamaha FS100C / F280 (~₹7,500–₹10,500):</strong> ਸਾਫ਼ ਫ੍ਰੈੱਟਬੋਰਡ ਅਤੇ ਪ੍ਰਾਚੀਨ ਕਲਾ ਕੇਂਦਰ ਡਿਪਲੋਮੇ ਤੱਕ ਵਧੀਆ ਸਾਥ।',
+  },
+  'kids:electric': {
+    en: '<strong>3/4 Short-Scale Strat or Ibanez GRGM Mikro (~₹13,000+):</strong> Great for kids inspired by rock solos. Book a 15-min call before ordering an amp!',
+    pa: '<strong>3/4 ਸ਼ਾਰਟ-ਸਕੇਲ Strat ਜਾਂ Ibanez Mikro (~₹13,000+):</strong> ਰਾਕ ਸੋਲੋਜ਼ ਸਿੱਖਣ ਵਾਲੇ ਬੱਚਿਆਂ ਲਈ ਵਧੀਆ। ਖਰੀਦਣ ਤੋਂ ਪਹਿਲਾਂ ਕਾਲ ਕਰੋ।',
+  },
+  'adult:starter': {
+    en: '<strong>Pick 40-inch Cutaway Acoustic (~₹4,500–₹6,500):</strong> Solid starter tone with easy upper-fret reach (Juarez/Kadence). Have Davinder inspect neck action on your first studio visit.',
+    pa: '<strong>40-ਇੰਚ ਕਟਅਵੇ ਅਕੌਸਟਿਕ (~₹4,500–₹6,500):</strong> ਸ਼ੁਰੂਆਤੀ ਅਭਿਆਸ ਲਈ ਵਧੀਆ ਆਵਾਜ਼। ਪਹਿਲੀ ਕਲਾਸ ਵਿੱਚ ਦਵਿੰਦਰ ਸਰ ਤੋਂ ਗਿਟਾਰ ਚੈੱਕ ਕਰਵਾਓ।',
+  },
+  'adult:value': {
+    en: '<strong>Pick Yamaha F280 / F310 or Cort AD810 (~₹7,500–₹11,000):</strong> Sector 70 studio top choice in India for warm acoustic chords, fingerstyle clarity, and lasting tuning stability.',
+    pa: '<strong>Yamaha F280 / F310 ਜਾਂ Cort AD810 (~₹7,500–₹11,000):</strong> ਅਕੌਸਟਿਕ ਤੇ ਫਿੰਗਰਸਟਾਈਲ ਲਈ ਸਭ ਤੋਂ ਭਰੋਸੇਮੰਦ ਭਾਰਤੀ ਚੋਣ।',
+  },
+  'adult:electric': {
+    en: '<strong>Pick Yamaha Pacifica 012 / Squier Sonic + 10W Practice Amp (~₹18,000 combo):</strong> Versatile HSS/SSS pickup tone for Bollywood rock solos and Metallica covers.',
+    pa: '<strong>Yamaha Pacifica 012 / Squier Sonic + 10W ਐਂਪ:</strong> ਬਾਲੀਵੁੱਡ ਰਾਕ ਅਤੇ ਇਲੈਕਟ੍ਰਿਕ ਸੋਲੋਜ਼ ਲਈ ਸ਼ਾਨਦਾਰ।',
+  },
+};
+
+function renderBuyerGuide() {
+  if (!buyerResultText) return;
+  const item = BUYER_RECOMMENDATIONS[`${buyerAgeKey}:${buyerBudgetKey}`];
+  if (!item) return;
+  buyerResultText.innerHTML = activeLang === 'pa' ? item.pa : item.en;
+  if (buyerAskBtn) {
+    buyerAskBtn.textContent = activeLang === 'pa' ? 'ਖਰੀਦਣ ਤੋਂ ਪਹਿਲਾਂ ਦਵਿੰਦਰ ਸਰ ਨੂੰ ਪੁੱਛੋ →' : 'Ask Davinder Before Buying →';
+  }
+}
+
+renderBuyerGuide();
+
+if (buyerAgePills) {
+  buyerAgePills.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-buyer-age]');
+    if (!btn) return;
+    buyerAgeKey = btn.getAttribute('data-buyer-age');
+    buyerAgePills.querySelectorAll('[data-buyer-age]').forEach((b) => b.classList.toggle('active', b === btn));
+    renderBuyerGuide();
+  });
+}
+
+if (buyerBudgetPills) {
+  buyerBudgetPills.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-buyer-budget]');
+    if (!btn) return;
+    buyerBudgetKey = btn.getAttribute('data-buyer-budget');
+    buyerBudgetPills.querySelectorAll('[data-buyer-budget]').forEach((b) => b.classList.toggle('active', b === btn));
+    renderBuyerGuide();
+  });
+}
+
+if (buyerAskBtn) {
+  buyerAskBtn.addEventListener('click', () => {
+    if (noteInput) {
+      noteInput.value = `Need guitar buying advice (${buyerAgeKey === 'kids' ? 'Kids 6-11' : 'Teen/Adult'}, budget: ${buyerBudgetKey})`;
+    }
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => nameInput?.focus(), 350);
   });
 }
 
@@ -3871,6 +4301,7 @@ function initStudioDock() {
         items.push({ label: `Strum ${ch.title}`, tag: 'Chord', run: () => {
           document.getElementById('listen')?.scrollIntoView({ behavior: 'smooth' });
           if (chordDrawer && chordDrawer.hidden && toggleChordBtn) toggleChordBtn.click();
+          document.querySelector('[data-lab-mode="chords"]')?.click();
           chordPills?.querySelector(`[data-chord="${key}"]`)?.click();
         }});
       }

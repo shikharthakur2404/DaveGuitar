@@ -432,6 +432,10 @@ textarea {
   gap: 0.38rem;
 }
 
+.btn[hidden] {
+  display: none;
+}
+
 .btn:hover {
   transform: translateY(-1px);
 }
@@ -1025,7 +1029,118 @@ h2 {
 .chord-studio-grid {
   display: grid;
   gap: 0.9rem;
-  margin-top: 0.8rem;
+  margin-top: 0.65rem;
+}
+
+.lab-seg-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.28rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.lab-seg-btn {
+  padding: 0.36rem 0.78rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.lab-seg-btn.active {
+  background: var(--accent);
+  color: var(--btn-on-accent);
+  font-weight: 600;
+}
+
+.lab-head-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lab-active-caption {
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.songbook-card {
+  margin-top: 0.7rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.songbook-meta-row,
+.songbook-chords-row,
+.songbook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+}
+
+.songbook-strum {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.sargam-hint {
+  margin-top: 0.6rem;
+}
+
+.buyer-guide-card {
+  margin-bottom: 0.9rem;
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+}
+
+.buyer-guide-body {
+  margin-top: 0.85rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.buyer-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.buyer-group {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.buyer-result {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.buyer-result p {
+  margin: 0;
+  flex: 1 1 280px;
+  font-size: 0.94rem;
+  color: var(--text-muted);
 }
 
 .chord-pills {
@@ -1045,7 +1160,7 @@ h2 {
 .fretboard-svg {
   display: block;
   width: 100%;
-  min-width: 320px;
+  min-width: 0;
   max-width: 520px;
   height: auto;
   margin-inline: auto;
