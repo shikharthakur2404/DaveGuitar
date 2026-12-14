@@ -447,8 +447,15 @@ textarea {
   gap: 0.38rem;
 }
 
-.btn[hidden] {
-  display: none;
+.btn[hidden],
+.link-btn[hidden],
+.hero-proof-bar[hidden],
+.courses-trust-row[hidden],
+.path-finder[hidden],
+.trust-sub-block[hidden],
+.buyer-guide-card[hidden],
+.studio-particles[hidden] {
+  display: none !important;
 }
 
 .btn:hover {
@@ -2173,7 +2180,7 @@ h2 {
 
 .admin-item-meta {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 200px;
 }
 
 .admin-item-meta strong {

@@ -246,7 +246,7 @@
               <span class="btn-label">Watch Covers</span>
             </a>
           </div>
-          <div class="hero-proof-bar" aria-label="Channel & academy highlights">
+          <div class="hero-proof-bar" id="heroProofBar" aria-label="Channel & academy highlights">
             <div><strong>1.1K+</strong><span>YouTube Subscribers</span></div>
             <div><strong>93</strong><span>Guitar Covers</span></div>
             <div><strong>97.7K+</strong><span>Channel Views</span></div>
@@ -496,7 +496,7 @@
             </div>
           </div>
 
-          <div class="courses-trust-row" aria-label="Course guarantees">
+          <div class="courses-trust-row" id="coursesTrustRow" aria-label="Course guarantees">
             <span id="trustItem1"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor"/></svg><span class="trust-label">Free Lesson 1 Preview</span></span>
             <span id="trustItem2"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg><span class="trust-label">Includes Free Sec 70 / Zoom Check-In Class</span></span>
             <span id="trustItem3"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.4-4.1-1L3 20.5l1.5-5A8.5 8.5 0 1 1 21 11.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg><span class="trust-label">Practice Tabs &amp; Direct WhatsApp Support</span></span>
@@ -557,7 +557,7 @@
           </div>
 
           <div class="trust-proof-wrap">
-            <div class="trust-sub-block">
+            <div class="trust-sub-block" id="testimonialsBlock">
               <h3 class="trust-sub-heading">Student &amp; Parent Words</h3>
               <div class="testimonials-grid">
                 <blockquote class="testimonial-card">
@@ -976,9 +976,19 @@
           </div>
 
           <div class="admin-block">
-            <h3>Page Sections &amp; Visibility</h3>
+            <h3>Page Sections &amp; Order</h3>
             <div class="admin-list" id="sectionsManager"></div>
-            <div class="toggle-grid" id="blocksManager"></div>
+          </div>
+
+          <div class="admin-block">
+            <div class="ai-header-row">
+              <div>
+                <h3>Show / Hide Added Features &amp; Page Elements</h3>
+                <p class="section-sub">Toggle any added tool, promo banner, or block on or off anytime without deleting your saved data.</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="resetBlocksBtn">Show All Elements</button>
+            </div>
+            <div class="admin-list" id="blocksManager"></div>
           </div>
         </div>
 

@@ -384,6 +384,25 @@ function sanitizePhone(raw) {
 }
 
 /* ---------- Public Rendering ---------- */
+const BLOCK_CONTROLS = [
+  { key: 'heroPhoto', label: 'Hero Studio Photo', hint: 'Main acoustic + electric guitar image in Hero' },
+  { key: 'heroProofBar', label: 'Hero Stats Bar', hint: '1.1K+ Subscribers · 93 Covers · 97.7K+ Views' },
+  { key: 'tricityNote', label: 'Tricity Reach Note', hint: 'Mohali / Chandigarh / Studio Guitars callout' },
+  { key: 'tabDrawer', label: 'Guitar Tab Snippet Button', hint: 'Show Tab Snippet drawer under video player' },
+  { key: 'looperDrawer', label: 'Video Loop / Speed Tool', hint: '0.5x / 0.75x / 1x speed & A-B riff looper' },
+  { key: 'tunerDrawer', label: 'Guitar Tuner & Mic Pitch Detector', hint: '6-string reference pegs & mic cents needle' },
+  { key: 'metronomeDrawer', label: 'Studio Metronome', hint: 'BPM slider, Tap Tempo & time-signature LEDs' },
+  { key: 'fretboardLab', label: 'Fretboard Lab (Chords / Songbook / Sargam)', hint: 'Chords, Desi Songbook & PKK Raga Sargam trainer' },
+  { key: 'coursesTrustRow', label: 'Course Trust Strip', hint: 'Free Lesson 1 / Sec 70 / WhatsApp guarantees' },
+  { key: 'pathFinder', label: 'Find Your Guitar Path Quiz', hint: 'Interactive 3-goal beginner/advanced finder' },
+  { key: 'comboBundle', label: 'All-Access Combo Bundle Card', hint: 'Discounted multi-course bundle offer' },
+  { key: 'testimonials', label: 'Student & Parent Testimonials', hint: 'Mohali & Chandigarh learner quote cards' },
+  { key: 'buyerGuide', label: 'First-Guitar Buyer Guide', hint: 'Age size & India budget picker inside FAQ' },
+  { key: 'faqSection', label: 'Quick Answers FAQ Block', hint: 'Fees, trials & Pracheen Kala Kendra Q&A' },
+  { key: 'floatingDock', label: 'Floating Search & Quick-Jump Dock', hint: 'Bottom glass search & quick shortcut bar' },
+  { key: 'ambientParticles', label: 'Ambient Stage Sparks / Particles', hint: 'Subtle warm falling sparks canvas background' },
+];
+
 function applyThemeAndLayout() {
   let visitorTheme = '';
   try {
@@ -447,10 +466,48 @@ function applyThemeAndLayout() {
 
   // Deletable / toggleable blocks
   const deleted = siteState.deletedBlocks || {};
+  const heroProofBarEl = document.getElementById('heroProofBar');
+  const coursesTrustRowEl = document.getElementById('coursesTrustRow');
+  const pathFinderEl = document.getElementById('pathFinder');
+  const testimonialsBlockEl = document.getElementById('testimonialsBlock');
+  const buyerGuideCardEl = document.getElementById('buyerGuideCard');
+  const faqEl = document.getElementById('faq');
+  const particlesEl = document.getElementById('studioParticles');
+  const dockEl = document.getElementById('studioDock');
+
   heroVisual.hidden = Boolean(deleted.heroPhoto);
+  if (heroProofBarEl) heroProofBarEl.hidden = Boolean(deleted.heroProofBar);
   heroTricityNote.hidden = Boolean(deleted.tricityNote);
   toggleTabBtn.hidden = Boolean(deleted.tabDrawer);
   if (deleted.tabDrawer) tabDrawer.hidden = true;
+  const looperBtnEl = document.getElementById('toggleLooperBtn');
+  const looperBoxEl = document.getElementById('looperDrawer');
+  if (looperBtnEl) looperBtnEl.hidden = Boolean(deleted.looperDrawer);
+  if (deleted.looperDrawer && looperBoxEl) looperBoxEl.hidden = true;
+  if (toggleTunerBtn) toggleTunerBtn.hidden = Boolean(deleted.tunerDrawer);
+  if (deleted.tunerDrawer && tunerDrawer) {
+    tunerDrawer.hidden = true;
+    if (typeof stopTunerLoop === 'function') stopTunerLoop();
+    if (typeof stopMicTuner === 'function') stopMicTuner();
+  }
+  const metroBtnEl = document.getElementById('toggleMetronomeBtn');
+  const metroBoxEl = document.getElementById('metronomeDrawer');
+  if (metroBtnEl) metroBtnEl.hidden = Boolean(deleted.metronomeDrawer);
+  if (deleted.metronomeDrawer && metroBoxEl) {
+    metroBoxEl.hidden = true;
+    if (typeof stopMetronome === 'function') stopMetronome();
+  }
+  if (toggleChordBtn) toggleChordBtn.hidden = Boolean(deleted.fretboardLab);
+  if (deleted.fretboardLab && chordDrawer) chordDrawer.hidden = true;
+  if (coursesTrustRowEl) coursesTrustRowEl.hidden = Boolean(deleted.coursesTrustRow);
+  if (pathFinderEl) pathFinderEl.hidden = Boolean(deleted.pathFinder);
+  if (testimonialsBlockEl) testimonialsBlockEl.hidden = Boolean(deleted.testimonials);
+  if (buyerGuideCardEl) buyerGuideCardEl.hidden = Boolean(deleted.buyerGuide);
+  if (faqEl) faqEl.hidden = Boolean(deleted.faqSection);
+  if (particlesEl) particlesEl.hidden = Boolean(deleted.ambientParticles);
+  if (dockEl && window.location.hash !== '#admin') {
+    dockEl.hidden = Boolean(deleted.floatingDock);
+  }
 }
 
 function applyCopyAndLanguage() {
@@ -1009,8 +1066,9 @@ function renderCourses() {
   const bundle = siteState.bundleOffer;
   const paidCourses = courses.filter((c) => Number(c.priceInr || 0) > 0);
   const allPaidUnlocked = paidCourses.length > 0 && paidCourses.every((c) => Boolean(tokens[c.id]));
+  const hideBundle = Boolean(siteState.deletedBlocks?.comboBundle);
   const bundleHtml =
-    bundle && !allPaidUnlocked
+    bundle && !allPaidUnlocked && !hideBundle
       ? `
         <article class="course-card course-card-bundle">
           <div class="course-card-top">
@@ -1861,20 +1919,20 @@ function renderAdminAppearance() {
     .join('');
 
   const deleted = siteState.deletedBlocks || {};
-  blocksManager.innerHTML = `
-    <label class="toggle-chip">
-      <input type="checkbox" data-block-toggle="heroPhoto" ${!deleted.heroPhoto ? 'checked' : ''} />
-      <span>Show Hero Studio Photo</span>
-    </label>
-    <label class="toggle-chip">
-      <input type="checkbox" data-block-toggle="tricityNote" ${!deleted.tricityNote ? 'checked' : ''} />
-      <span>Show Tricity Reach Note</span>
-    </label>
-    <label class="toggle-chip">
-      <input type="checkbox" data-block-toggle="tabDrawer" ${!deleted.tabDrawer ? 'checked' : ''} />
-      <span>Show Guitar Tab Snippet Toggle</span>
-    </label>
-  `;
+  blocksManager.innerHTML = BLOCK_CONTROLS.map((ctrl) => {
+    const isHidden = Boolean(deleted[ctrl.key]);
+    return `
+      <div class="admin-item-row">
+        <div class="admin-item-meta">
+          <strong>${escHtml(ctrl.label)}</strong>
+          <small>${escHtml(ctrl.hint)} · ${isHidden ? 'Hidden from public site' : 'Visible'}</small>
+        </div>
+        <div class="admin-row-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-block-toggle="${escHtml(ctrl.key)}">${isHidden ? 'Show' : 'Hide'}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderAdminVideos() {
@@ -2231,7 +2289,7 @@ async function handleRoute() {
   const siteFooter = document.querySelector('.footer');
   if (siteFooter) siteFooter.hidden = isAdminRoute;
   const dockEl = document.getElementById('studioDock');
-  if (dockEl) dockEl.hidden = isAdminRoute;
+  if (dockEl) dockEl.hidden = isAdminRoute || Boolean(siteState.deletedBlocks?.floatingDock);
   adminView.hidden = !isAdminRoute;
 
   if (isAdminRoute) {
@@ -2853,13 +2911,21 @@ sectionsManager.addEventListener('click', (event) => {
   }
 });
 
-blocksManager.addEventListener('change', (event) => {
-  const cb = event.target.closest('[data-block-toggle]');
-  if (!cb) return;
-  const blockKey = cb.getAttribute('data-block-toggle');
-  const nextDeleted = { ...(siteState.deletedBlocks || {}), [blockKey]: !cb.checked };
+blocksManager.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-block-toggle]');
+  if (!btn) return;
+  const blockKey = btn.getAttribute('data-block-toggle');
+  const curr = Boolean((siteState.deletedBlocks || {})[blockKey]);
+  const nextDeleted = { ...(siteState.deletedBlocks || {}), [blockKey]: !curr };
   persistSiteUpdate({ deletedBlocks: nextDeleted });
 });
+
+const resetBlocksBtn = document.getElementById('resetBlocksBtn');
+if (resetBlocksBtn) {
+  resetBlocksBtn.addEventListener('click', () => {
+    persistSiteUpdate({ deletedBlocks: {} });
+  });
+}
 
 addVideoForm.addEventListener('submit', (event) => {
   event.preventDefault();
