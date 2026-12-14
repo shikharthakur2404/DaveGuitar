@@ -578,3 +578,148 @@ test('Practice sheets PDF auth, Bunny HLS URL signing, code recovery & YouTube R
     srv.stop();
   }
 });
+
+test('Turso remote sync/restore, promo coupons, combo bundle checkout, and PWA/WebP serving', async () => {
+  const http = require('http');
+  const kv = new Map();
+  const mockTurso = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      const results = (body.requests || []).map((r) => {
+        const sql = r.stmt?.sql || '';
+        const args = r.stmt?.args || [];
+        if (sql.startsWith('INSERT INTO kv_store')) {
+          kv.set(args[0].value, args[1].value);
+          return { type: 'ok', response: { result: { rows: [] } } };
+        }
+        if (sql.includes("WHERE key='siteData'")) {
+          return {
+            type: 'ok',
+            response: { result: { rows: kv.has('siteData') ? [[{ value: kv.get('siteData') }]] : [] } },
+          };
+        }
+        if (sql.includes("WHERE key='secrets'")) {
+          return {
+            type: 'ok',
+            response: { result: { rows: kv.has('secrets') ? [[{ value: kv.get('secrets') }]] : [] } },
+          };
+        }
+        return { type: 'ok', response: { result: { rows: [] } } };
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ results }));
+    });
+  });
+
+  await new Promise((r) => mockTurso.listen(0, '127.0.0.1', r));
+  const tursoPort = mockTurso.address().port;
+  const tursoUrl = `http://127.0.0.1:${tursoPort}`;
+
+  const srv1 = await startTestServer({
+    TURSO_DATABASE_URL: tursoUrl,
+    TURSO_AUTH_TOKEN: 'turso-test-token',
+  });
+  try {
+    const health = await fetch(`${srv1.base}/api/health`).then((r) => r.json());
+    assert.equal(health.remoteDbConnected, true);
+
+    const manifestRes = await fetch(`${srv1.base}/manifest.json`);
+    assert.equal(manifestRes.status, 200);
+    const swRes = await fetch(`${srv1.base}/sw.js`);
+    assert.equal(swRes.status, 200);
+    const webpRes = await fetch(`${srv1.base}/assets/hero-studio.webp`);
+    assert.equal(webpRes.status, 200);
+    assert.equal(webpRes.headers.get('content-type'), 'image/webp');
+
+    const { token } = await fetch(`${srv1.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-pass-9090' }),
+    }).then((r) => r.json());
+
+    const saveCoupons = await fetch(`${srv1.base}/api/admin/coupons/save`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        coupons: [{ code: 'MOHALI200', discountPercent: 0, discountInr: 200, active: true }],
+      }),
+    }).then((r) => r.json());
+    assert.equal(saveCoupons.ok, true);
+
+    const pubSite = await fetch(`${srv1.base}/api/site`).then((r) => r.json());
+    assert.equal(pubSite.coupons, undefined);
+    assert.ok(pubSite.bundleOffer);
+    assert.equal(pubSite.bundleOffer.id, 'combo-all');
+
+    const badCoupon = await fetch(`${srv1.base}/api/courses/coupon`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseId: 'beginner-guitar', couponCode: 'FAKE99' }),
+    });
+    assert.equal(badCoupon.status, 404);
+
+    const okCoupon = await fetch(`${srv1.base}/api/courses/coupon`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseId: 'beginner-guitar', couponCode: 'mohali200' }),
+    }).then((r) => r.json());
+    assert.equal(okCoupon.ok, true);
+    assert.equal(okCoupon.discountInr, 200);
+    assert.equal(okCoupon.finalPriceInr, 799);
+
+    const orderId = 'order_combo_001';
+    const paymentId = 'pay_combo_001';
+    const sig = crypto
+      .createHmac('sha256', 'rzp_secret_abcdef')
+      .update(`${orderId}|${paymentId}`)
+      .digest('hex');
+
+    const verifyCombo = await fetch(`${srv1.base}/api/courses/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseId: 'combo-all',
+        couponCode: 'MOHALI200',
+        razorpay_order_id: orderId,
+        razorpay_payment_id: paymentId,
+        razorpay_signature: sig,
+        name: 'Karan',
+        contact: '+919877665544',
+        deviceId: 'dev-combo-1',
+      }),
+    }).then((r) => r.json());
+    assert.equal(verifyCombo.ok, true);
+    assert.equal(verifyCombo.unlockedAll, true);
+    assert.ok(Array.isArray(verifyCombo.allCourses));
+
+    await new Promise((r) => setTimeout(r, 150));
+    assert.ok(kv.has('siteData'));
+  } finally {
+    srv1.stop();
+  }
+
+  // Simulate container wipe on Render restart: fresh empty tmpDir pulls saved Turso kv_store!
+  const srv2 = await startTestServer({
+    TURSO_DATABASE_URL: tursoUrl,
+    TURSO_AUTH_TOKEN: 'turso-test-token',
+  });
+  try {
+    const restoredBackup = await fetch(`${srv2.base}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'test-pass-9090' }),
+    })
+      .then((r) => r.json())
+      .then(({ token }) =>
+        fetch(`${srv2.base}/api/admin/backup`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json())
+      );
+    assert.equal(restoredBackup.coupons[0].code, 'MOHALI200');
+    assert.equal(restoredBackup.courseEnrollments[0].razorpayPaymentId, 'pay_combo_001');
+    assert.equal(restoredBackup.courseCodes[0].courseId, 'all');
+  } finally {
+    srv2.stop();
+    mockTurso.close();
+  }
+});

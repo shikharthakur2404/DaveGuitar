@@ -94,9 +94,11 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 };
 
 const sseClients = new Set();
@@ -119,13 +121,101 @@ function readStore() {
   if (!Array.isArray(data.courseEnrollments)) {
     data.courseEnrollments = [];
   }
+  if (!Array.isArray(data.coupons)) {
+    data.coupons = [];
+  }
   return data;
+}
+
+function getTursoConfig() {
+  const rawUrl = String(process.env.TURSO_DATABASE_URL || '').trim();
+  const token = String(process.env.TURSO_AUTH_TOKEN || '').trim();
+  if (!rawUrl || !token) return null;
+  const httpUrl = rawUrl.replace(/^libsql:\/\//i, 'https://').replace(/\/+$/, '');
+  return { url: httpUrl, token };
+}
+
+async function tursoPipeline(cfg, statements) {
+  const res = await fetch(`${cfg.url}/v2/pipeline`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      requests: statements.map((s) => ({ type: 'execute', stmt: s })),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Turso pipeline HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+let remoteSyncChain = Promise.resolve();
+function enqueueRemoteSync(key, valueObj) {
+  const cfg = getTursoConfig();
+  if (!cfg) return;
+  const serialized = JSON.stringify(valueObj);
+  const now = new Date().toISOString();
+  remoteSyncChain = remoteSyncChain
+    .then(() =>
+      tursoPipeline(cfg, [
+        {
+          sql: 'INSERT INTO kv_store (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at',
+          args: [
+            { type: 'text', value: key },
+            { type: 'text', value: serialized },
+            { type: 'text', value: now },
+          ],
+        },
+      ])
+    )
+    .catch((err) => {
+      console.error('Turso sync warning:', err.message);
+    });
+}
+
+async function bootstrapRemoteStore() {
+  const cfg = getTursoConfig();
+  if (!cfg) return;
+  try {
+    await tursoPipeline(cfg, [
+      {
+        sql: 'CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)',
+        args: [],
+      },
+    ]);
+    const dataRes = await tursoPipeline(cfg, [
+      { sql: "SELECT value FROM kv_store WHERE key='siteData'", args: [] },
+      { sql: "SELECT value FROM kv_store WHERE key='secrets'", args: [] },
+    ]);
+    const siteRow = dataRes?.results?.[0]?.response?.result?.rows?.[0];
+    const secRow = dataRes?.results?.[1]?.response?.result?.rows?.[0];
+    if (siteRow && siteRow[0]?.value) {
+      const parsed = JSON.parse(siteRow[0].value);
+      const tmp = `${DATA_PATH}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(parsed, null, 2), 'utf8');
+      fs.renameSync(tmp, DATA_PATH);
+    } else if (fs.existsSync(DATA_PATH)) {
+      enqueueRemoteSync('siteData', readStore());
+    }
+    if (secRow && secRow[0]?.value) {
+      const parsedSec = JSON.parse(secRow[0].value);
+      const tmpSec = `${SECRETS_PATH}.tmp`;
+      fs.writeFileSync(tmpSec, JSON.stringify(parsedSec, null, 2), { encoding: 'utf8', mode: 0o600 });
+      fs.renameSync(tmpSec, SECRETS_PATH);
+    }
+  } catch (err) {
+    console.error('Turso bootstrap warning (falling back to local JSON):', err.message);
+  }
 }
 
 function writeStore(nextData) {
   const tmpPath = `${DATA_PATH}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(nextData, null, 2), 'utf8');
   fs.renameSync(tmpPath, DATA_PATH);
+  enqueueRemoteSync('siteData', nextData);
 }
 
 function readSecrets() {
@@ -141,6 +231,7 @@ function writeSecrets(nextSecrets) {
   const tmpPath = `${SECRETS_PATH}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(nextSecrets, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, SECRETS_PATH);
+  enqueueRemoteSync('secrets', nextSecrets);
 }
 
 function getGeminiKey() {
@@ -244,8 +335,57 @@ function redactCourseForPublic(course) {
   };
 }
 
+function computeBundleOffer(courses) {
+  const paid = (courses || []).filter((c) => Number(c.priceInr || 0) > 0);
+  if (paid.length < 2) return null;
+  const fullTotal = paid.reduce((sum, c) => sum + Number(c.priceInr || 0), 0);
+  const discounted = Math.max(100, Math.round((fullTotal * 0.83) / 50) * 50 - 1);
+  return {
+    id: 'combo-all',
+    title: 'Complete All-Access Bundle',
+    level: 'Combo Bundle',
+    priceInr: discounted,
+    compareAtInr: fullTotal,
+    isBundle: true,
+    courseCount: paid.length,
+    summary: `Unlock all ${paid.length} paid courses together with 2 live Sector 70 / Zoom check-in classes.`,
+    lessons: [],
+  };
+}
+
+function resolveCourseTarget(courses, courseId) {
+  if (courseId === 'combo-all') {
+    return computeBundleOffer(courses);
+  }
+  return (courses || []).find((c) => c.id === courseId) || null;
+}
+
+function evaluateCoupon(basePriceInr, rawCouponCode, coupons) {
+  const base = Number(basePriceInr || 0);
+  const code = String(rawCouponCode || '').trim().toUpperCase();
+  if (!code || base <= 0) {
+    return { applied: false, code: '', discountInr: 0, finalPriceInr: base };
+  }
+  const match = (coupons || []).find(
+    (c) => c.active !== false && String(c.code || '').trim().toUpperCase() === code
+  );
+  if (!match) {
+    return { applied: false, invalid: true, code, discountInr: 0, finalPriceInr: base };
+  }
+  const pct = Number(match.discountPercent || 0);
+  const flat = Number(match.discountInr || 0);
+  const rawDiscount = pct > 0 ? Math.round((base * pct) / 100) : flat;
+  const discountInr = Math.max(0, Math.min(base - 1, Math.round(rawDiscount)));
+  return {
+    applied: true,
+    code: String(match.code).trim().toUpperCase(),
+    discountInr,
+    finalPriceInr: Math.max(1, base - discountInr),
+  };
+}
+
 function toPublicSite(data) {
-  const { inquiries, aiQuota, courseCodes, courseEnrollments, courses, ...publicData } = data;
+  const { inquiries, aiQuota, courseCodes, courseEnrollments, coupons, courses, ...publicData } = data;
   const rzp = getRazorpayConfig();
   const reservedSlots = (inquiries || [])
     .filter((i) => i.dayLabel && i.slotLabel)
@@ -254,6 +394,7 @@ function toPublicSite(data) {
     ...publicData,
     reservedSlots,
     razorpayEnabled: rzp.enabled,
+    bundleOffer: computeBundleOffer(courses),
     courses: (courses || []).map(redactCourseForPublic),
   };
 }
@@ -816,12 +957,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/health') {
       const persistentDisk = DATA_DIR !== path.join(ROOT_DIR, 'data') || !IS_PROD;
       const emailConfigured = Boolean(process.env.RESEND_API_KEY || readSecrets().resendApiKey);
+      const remoteDbConnected = Boolean(getTursoConfig());
       return sendJson(res, 200, {
         ok: true,
         mode: 'node-json-sse',
         model: GEMINI_MODEL,
         persistentDisk,
         emailConfigured,
+        remoteDbConnected,
       });
     }
 
@@ -1208,7 +1351,8 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 401, { error: 'Unauthorized' });
       }
       const body = await readJsonBody(req);
-      const courseId = String(body.courseId || '').trim();
+      const rawCourseId = String(body.courseId || '').trim();
+      const courseId = rawCourseId === 'combo-all' ? 'all' : rawCourseId;
       const studentName = String(body.studentName || 'Student').trim().slice(0, 80);
       const enrollmentId = String(body.enrollmentId || '').trim();
       if (!courseId) {
@@ -1341,6 +1485,50 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'POST' && pathname === '/api/admin/coupons/save') {
+      if (!verifyToken(req.headers.authorization)) {
+        return sendJson(res, 401, { error: 'Unauthorized' });
+      }
+      const body = await readJsonBody(req);
+      if (!Array.isArray(body.coupons)) {
+        return sendJson(res, 400, { error: 'coupons array required' });
+      }
+      const cleanCoupons = body.coupons
+        .map((c) => ({
+          code: String(c.code || '').trim().toUpperCase().slice(0, 32),
+          discountPercent: Math.max(0, Math.min(95, Number(c.discountPercent || 0))),
+          discountInr: Math.max(0, Number(c.discountInr || 0)),
+          active: c.active !== false,
+        }))
+        .filter((c) => c.code);
+      const current = readStore();
+      const updated = { ...current, coupons: cleanCoupons };
+      writeStore(updated);
+      return sendJson(res, 200, { ok: true, coupons: updated.coupons });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/courses/coupon') {
+      const body = await readJsonBody(req);
+      const courseId = String(body.courseId || '').trim();
+      const couponCode = String(body.couponCode || '').trim();
+      const current = readStore();
+      const course = resolveCourseTarget(current.courses, courseId);
+      if (!course || Number(course.priceInr || 0) <= 0) {
+        return sendJson(res, 404, { error: 'Paid course not found.' });
+      }
+      const ev = evaluateCoupon(course.priceInr, couponCode, current.coupons);
+      if (!ev.applied) {
+        return sendJson(res, 404, { error: 'Invalid or inactive coupon code.' });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        code: ev.code,
+        basePriceInr: Number(course.priceInr),
+        discountInr: ev.discountInr,
+        finalPriceInr: ev.finalPriceInr,
+      });
+    }
+
     if (req.method === 'POST' && pathname === '/api/courses/enroll') {
       const body = await readJsonBody(req);
       const courseId = String(body.courseId || '').trim();
@@ -1351,16 +1539,19 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Course, name, and phone/email are required.' });
       }
       const current = readStore();
-      const course = (current.courses || []).find((c) => c.id === courseId);
+      const course = resolveCourseTarget(current.courses, courseId);
       if (!course) {
         return sendJson(res, 404, { error: 'Course not found' });
       }
+      const ev = evaluateCoupon(course.priceInr, body.couponCode, current.coupons);
+      const chargedPriceInr = ev.applied ? ev.finalPriceInr : Number(course.priceInr || 0);
       const entry = {
         id: crypto.randomUUID(),
         createdAt: new Date().toISOString(),
         courseId,
         courseTitle: course.title,
-        priceInr: Number(course.priceInr || 0),
+        priceInr: chargedPriceInr,
+        couponCode: ev.applied ? ev.code : '',
         name,
         contact,
         paymentMethod,
@@ -1386,12 +1577,17 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Razorpay checkout is not configured yet.' });
       }
       const current = readStore();
-      const course = (current.courses || []).find((c) => c.id === courseId);
+      const course = resolveCourseTarget(current.courses, courseId);
       if (!course || Number(course.priceInr || 0) <= 0) {
         return sendJson(res, 400, { error: 'Paid course not found.' });
       }
 
-      const amountPaise = Math.round(Number(course.priceInr) * 100);
+      const ev = evaluateCoupon(course.priceInr, body.couponCode, current.coupons);
+      if (ev.invalid) {
+        return sendJson(res, 400, { error: 'Invalid or inactive promo coupon code.' });
+      }
+
+      const amountPaise = Math.round(Number(ev.finalPriceInr) * 100);
       const authHeader = `Basic ${Buffer.from(`${rzp.keyId}:${rzp.keySecret}`).toString('base64')}`;
       const orderResp = await fetch('https://api.razorpay.com/v1/orders', {
         method: 'POST',
@@ -1403,7 +1599,13 @@ const server = http.createServer(async (req, res) => {
           amount: amountPaise,
           currency: 'INR',
           receipt: `sd_${courseId}_${Date.now()}`.slice(0, 40),
-          notes: { courseId, studentName: name, studentContact: contact },
+          notes: {
+            courseId,
+            studentName: name,
+            studentContact: contact,
+            couponCode: ev.applied ? ev.code : '',
+            finalPriceInr: String(ev.finalPriceInr),
+          },
         }),
       });
       const orderJson = await orderResp.json().catch(() => ({}));
@@ -1420,6 +1622,8 @@ const server = http.createServer(async (req, res) => {
         amountPaise,
         currency: 'INR',
         courseTitle: course.title,
+        couponApplied: ev.applied ? ev.code : '',
+        finalPriceInr: ev.finalPriceInr,
       });
     }
 
@@ -1449,10 +1653,13 @@ const server = http.createServer(async (req, res) => {
       }
 
       const current = readStore();
-      const course = (current.courses || []).find((c) => c.id === courseId);
+      const course = resolveCourseTarget(current.courses, courseId);
       if (!course) {
         return sendJson(res, 404, { error: 'Course not found.' });
       }
+      const ev = evaluateCoupon(course.priceInr, body.couponCode, current.coupons);
+      const chargedPriceInr = ev.applied ? ev.finalPriceInr : Number(course.priceInr || 0);
+      const codeScopeId = course.isBundle ? 'all' : courseId;
 
       const paymentRef = `Razorpay (${paymentId})`;
       const existingEnrollment = (current.courseEnrollments || []).find(
@@ -1493,7 +1700,7 @@ const server = http.createServer(async (req, res) => {
       const code = `DAV-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
       const newCode = {
         code,
-        courseId,
+        courseId: codeScopeId,
         studentName: name,
         maxDevices: 2,
         redemptions: [deviceId],
@@ -1506,7 +1713,8 @@ const server = http.createServer(async (req, res) => {
         createdAt: new Date().toISOString(),
         courseId,
         courseTitle: course.title,
-        priceInr: Number(course.priceInr || 0),
+        priceInr: chargedPriceInr,
+        couponCode: ev.applied ? ev.code : '',
         name,
         contact,
         paymentMethod: paymentRef,
@@ -1517,27 +1725,32 @@ const server = http.createServer(async (req, res) => {
       };
       current.courseEnrollments = [paidEntry, ...(current.courseEnrollments || [])];
       writeStore(current);
-      notifyLead('Paid Course', `${name} (${contact}) unlocked ${course.title} ₹${course.priceInr} · Code ${code}`);
+      notifyLead(
+        'Paid Course',
+        `${name} (${contact}) unlocked ${course.title} ₹${chargedPriceInr}${ev.applied ? ` [${ev.code}]` : ''} · Code ${code}`
+      );
       sendEmailReceipt(
         contact,
         `Course Unlocked: ${course.title} (${code})`,
         `<div style="font-family:sans-serif;line-height:1.6;color:#1c1915">
           <h2>Welcome to Future Guitarist Studio</h2>
-          <p>Hi ${escapeXmlHtml(name)}, your enrollment in <strong>${escapeXmlHtml(course.title)}</strong> (₹${Number(course.priceInr || 0).toLocaleString('en-IN')}) is confirmed.</p>
+          <p>Hi ${escapeXmlHtml(name)}, your enrollment in <strong>${escapeXmlHtml(course.title)}</strong> (₹${Number(chargedPriceInr).toLocaleString('en-IN')}) is confirmed.</p>
           <p><strong>Unlock Code (up to 2 devices):</strong> <code style="font-size:1.15em;padding:4px 8px;background:#f4eee4;border-radius:6px">${escapeXmlHtml(code)}</code></p>
           <p>Order ID: ${escapeXmlHtml(orderId)}<br/>Payment ID: ${escapeXmlHtml(paymentId)}</p>
           <p>Sh. Davinder Singh · Pracheen Kala Kendra Guitar Faculty, Sector 70, Mohali</p>
         </div>`
       );
 
-      const token = signCourseToken(courseId, code, name, deviceId);
+      const token = signCourseToken(codeScopeId, code, name, deviceId);
       return sendJson(res, 200, {
         ok: true,
         accessCode: code,
         courseToken: token,
         deviceId,
+        unlockedAll: Boolean(course.isBundle),
+        allCourses: course.isBundle ? (current.courses || []).map(hydrateUnlockedCourse) : undefined,
         studentLabel: `${name} · ${code}`,
-        course: hydrateUnlockedCourse(course),
+        course: hydrateUnlockedCourse(course.isBundle ? (current.courses || [])[0] || course : course),
       });
     }
 
@@ -1950,6 +2163,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`Future Guitarist studio server running at http://${HOST}:${PORT}`);
+bootstrapRemoteStore().then(() => {
+  server.listen(PORT, HOST, () => {
+    console.log(`Future Guitarist studio server running at http://${HOST}:${PORT}`);
+  });
 });

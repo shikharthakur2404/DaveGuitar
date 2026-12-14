@@ -17,6 +17,9 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="__CANONICAL_ORIGIN__/" />
   <link rel="canonical" href="__CANONICAL_ORIGIN__/" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0c0c0f" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta property="og:title" content="Davinder Singh (@Futureguitarist) · Guitar Teacher &amp; Courses | Mohali &amp; India" />
   <meta
     property="og:description"
@@ -251,10 +254,16 @@
         </div>
 
         <div class="hero-visual" id="heroVisual">
-          <img
-            src="assets/hero-studio.jpg"
-            alt="Acoustic and electric guitars in warm amber studio lighting"
-          />
+          <picture>
+            <source srcset="assets/hero-studio.webp" type="image/webp" />
+            <img
+              src="assets/hero-studio.jpg"
+              alt="Acoustic and electric guitars in warm amber studio lighting"
+              width="1280"
+              height="720"
+              fetchpriority="high"
+            />
+          </picture>
         </div>
       </div>
     </section>
@@ -304,6 +313,9 @@
                   <button type="button" class="link-btn" id="toggleTabBtn" aria-expanded="false">
                     Show Tab Snippet
                   </button>
+                  <button type="button" class="link-btn" id="toggleLooperBtn" aria-expanded="false">
+                    Loop / Speed
+                  </button>
                   <button type="button" class="link-btn" id="toggleTunerBtn" aria-expanded="false">
                     Guitar Tuner
                   </button>
@@ -322,6 +334,23 @@
                   >
                     Open on YouTube &nearr;
                   </a>
+                </div>
+              </div>
+
+              <div class="looper-drawer" id="looperDrawer" hidden>
+                <div class="tab-drawer-head">
+                  <span id="looperStatus">Study Riff: Slow down video &amp; loop difficult bars</span>
+                  <div class="looper-speed-pills" id="looperSpeedPills" role="group" aria-label="Playback speed">
+                    <button type="button" class="filter-btn" data-speed="0.5">0.5x</button>
+                    <button type="button" class="filter-btn" data-speed="0.75">0.75x</button>
+                    <button type="button" class="filter-btn active" data-speed="1">1x</button>
+                  </div>
+                </div>
+                <div class="looper-ab-row">
+                  <button type="button" class="btn btn-secondary btn-sm" id="loopSetABtn">Set A</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="loopSetBBtn">Set B &amp; Loop</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="loopClearBtn">Clear Loop</button>
+                  <span class="caption-meta" id="loopRangeBadge">Loop: Off (Play video to mark A/B)</span>
                 </div>
               </div>
 
@@ -470,11 +499,16 @@
         <div class="container">
           <div class="classes-grid">
             <div class="classes-photo">
-              <img
-                src="assets/fretboard-session.jpg"
-                alt="Guitarist hands fingerpicking acoustic strings"
-                loading="lazy"
-              />
+              <picture>
+                <source srcset="assets/fretboard-session.webp" type="image/webp" />
+                <img
+                  src="assets/fretboard-session.jpg"
+                  alt="Guitarist hands fingerpicking acoustic strings"
+                  width="1152"
+                  height="864"
+                  loading="lazy"
+                />
+              </picture>
             </div>
 
             <div class="credentials">
@@ -1020,6 +1054,17 @@
               <input type="text" id="adminUpiInput" placeholder="Your UPI ID (e.g. davinder@okaxis)" />
               <button type="submit" class="btn btn-secondary btn-sm">Save UPI ID</button>
             </form>
+
+            <div class="coupons-admin-wrap">
+              <h4 class="sub-block-title">Promo Coupon Codes (Optional)</h4>
+              <form id="addCouponForm" class="admin-form-grid">
+                <input type="text" id="newCouponCode" placeholder="Code (e.g. MOHALI100)" maxlength="24" required />
+                <input type="number" id="newCouponPercent" placeholder="% Off (or 0)" min="0" max="90" value="0" />
+                <input type="number" id="newCouponFlat" placeholder="Flat INR Off (e.g. 200)" min="0" value="100" />
+                <button type="submit" class="btn btn-secondary btn-sm">Add Coupon</button>
+              </form>
+              <div class="admin-list" id="adminCouponsList"></div>
+            </div>
           </div>
 
           <div class="admin-block">
@@ -1197,6 +1242,11 @@
                   <input type="text" id="enrollNameInput" placeholder="Your name" required />
                   <input type="text" id="enrollContactInput" placeholder="Phone / WhatsApp" required />
                 </div>
+                <div class="gate-form coupon-row">
+                  <input type="text" id="enrollCouponInput" placeholder="Promo coupon (optional)" maxlength="24" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="applyCouponBtn">Apply</button>
+                </div>
+                <p class="form-note" id="couponStatus" role="status" aria-live="polite"></p>
                 <div class="paywall-actions">
                   <button type="button" class="btn btn-primary btn-sm" id="razorpayBuyBtn" hidden>
                     Pay Instantly (UPI / Card)

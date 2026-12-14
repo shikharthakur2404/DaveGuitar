@@ -776,6 +776,7 @@ h2 {
 }
 
 .tab-drawer,
+.looper-drawer,
 .tuner-drawer,
 .metronome-drawer {
   margin-top: 1rem;
@@ -787,9 +788,22 @@ h2 {
   box-shadow: var(--card-shadow, none);
 }
 
+.looper-drawer[hidden],
 .tuner-drawer[hidden],
 .metronome-drawer[hidden] {
   display: none;
+}
+
+.looper-speed-pills,
+.looper-ab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.looper-ab-row {
+  margin-top: 0.7rem;
 }
 
 .tuner-head-actions,
@@ -2694,6 +2708,27 @@ h2 {
 
 .upi-row {
   margin-top: 0.85rem;
+}
+
+.course-card-bundle {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.compare-price {
+  color: var(--text-dim);
+  font-size: 0.85em;
+  margin-right: 0.35rem;
+}
+
+.coupon-row {
+  margin-top: 0.55rem;
+  margin-bottom: 0.25rem;
+}
+
+.coupons-admin-wrap {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
 
 .lesson-cap-row {

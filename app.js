@@ -304,6 +304,9 @@ const recoverCodeForm = document.getElementById('recoverCodeForm');
 const recoverContactInput = document.getElementById('recoverContactInput');
 const recoverLast4Input = document.getElementById('recoverLast4Input');
 const recoverStatus = document.getElementById('recoverStatus');
+const enrollCouponInput = document.getElementById('enrollCouponInput');
+const applyCouponBtn = document.getElementById('applyCouponBtn');
+const couponStatus = document.getElementById('couponStatus');
 
 // Admin Payments & Sales DOM
 const razorpayStatusBadge = document.getElementById('razorpayStatusBadge');
@@ -315,6 +318,11 @@ const clearRzpKeysBtn = document.getElementById('clearRzpKeysBtn');
 const rzpKeysMsg = document.getElementById('rzpKeysMsg');
 const upiConfigForm = document.getElementById('upiConfigForm');
 const adminUpiInput = document.getElementById('adminUpiInput');
+const addCouponForm = document.getElementById('addCouponForm');
+const newCouponCode = document.getElementById('newCouponCode');
+const newCouponPercent = document.getElementById('newCouponPercent');
+const newCouponFlat = document.getElementById('newCouponFlat');
+const adminCouponsList = document.getElementById('adminCouponsList');
 
 // Admin Courses DOM
 const uploadLessonForm = document.getElementById('uploadLessonForm');
@@ -491,6 +499,7 @@ function loadVideo(id, autoplay = false) {
   }
 
   activeId = video.id;
+  if (typeof resetLooperState === 'function') resetLooperState();
   currentTitle.textContent = video.title;
   currentMeta.textContent = `${(video.categories || []).join(' · ')} · ${video.duration || ''}`;
   youtubeOutLink.href = watchUrl(video);
@@ -500,12 +509,14 @@ function loadVideo(id, autoplay = false) {
   if (autoplay) {
     videoFrame.innerHTML = `
       <iframe
-        src="https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0"
+        id="ytStageIframe"
+        src="https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0&enablejsapi=1"
         title="${video.title.replace(/"/g, '&quot;')}"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowfullscreen
       ></iframe>
     `;
+    if (typeof attachYtPlayer === 'function') attachYtPlayer();
   } else {
     videoFrame.innerHTML = `
       <button type="button" class="poster-btn" id="posterBtn" aria-label="Play ${video.title.replace(/"/g, '&quot;')}">
@@ -896,7 +907,7 @@ function renderCourses() {
     return;
   }
 
-  coursesGrid.innerHTML = courses
+  const cardsHtml = courses
     .map((course) => {
       const lessons = course.lessons || [];
       const isFree = Number(course.priceInr || 0) <= 0;
@@ -951,6 +962,31 @@ function renderCourses() {
     })
     .join('');
 
+  const bundle = siteState.bundleOffer;
+  const paidCourses = courses.filter((c) => Number(c.priceInr || 0) > 0);
+  const allPaidUnlocked = paidCourses.length > 0 && paidCourses.every((c) => Boolean(tokens[c.id]));
+  const bundleHtml =
+    bundle && !allPaidUnlocked
+      ? `
+        <article class="course-card course-card-bundle">
+          <div class="course-card-top">
+            <span class="course-level">All-Access Combo &middot; ${bundle.courseCount} Courses</span>
+            <span class="course-price"><s class="compare-price">${formatPriceInr(bundle.compareAtInr)}</s> ${formatPriceInr(bundle.priceInr)}</span>
+          </div>
+          <h3>${escHtml(bundle.title)}</h3>
+          <p class="course-summary">${escHtml(bundle.summary)}</p>
+          <div class="course-card-foot">
+            <button type="button" class="btn btn-primary btn-sm" data-open-course="combo-all">
+              Unlock Bundle (${formatPriceInr(bundle.priceInr)})
+            </button>
+            <span class="caption-meta">+ 2 Free Sec 70 / Zoom Classes</span>
+          </div>
+        </article>
+      `
+      : '';
+
+  coursesGrid.innerHTML = cardsHtml + bundleHtml;
+
   coursesGrid.querySelectorAll('[data-open-course]').forEach((btn) => {
     btn.addEventListener('click', () => openCourseModal(btn.getAttribute('data-open-course')));
   });
@@ -958,6 +994,32 @@ function renderCourses() {
 }
 
 async function openCourseModal(courseId) {
+  if (courseId === 'combo-all' && siteState.bundleOffer) {
+    const b = siteState.bundleOffer;
+    const bundleCourse = {
+      ...b,
+      lessons: [
+        {
+          id: 'combo-preview',
+          title: `Complete Access: All ${b.courseCount} Courses`,
+          duration: 'Full Library',
+          isFreePreview: false,
+          locked: true,
+        },
+      ],
+    };
+    activeCourseModalData = { course: bundleCourse, unlocked: false, token: '', studentLabel: '', coupon: null };
+    activeCourseLessonId = 'combo-preview';
+    redeemStatus.textContent = '';
+    enrollStatus.textContent = '';
+    if (enrollCouponInput) enrollCouponInput.value = '';
+    if (couponStatus) couponStatus.textContent = '';
+    renderCourseModal();
+    courseModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    return;
+  }
+
   let course = (siteState.courses || []).find((c) => c.id === courseId);
   if (!course) return;
 
@@ -993,10 +1055,12 @@ async function openCourseModal(courseId) {
     }
   }
 
-  activeCourseModalData = { course, unlocked, token, studentLabel };
+  activeCourseModalData = { course, unlocked, token, studentLabel, coupon: null };
   activeCourseLessonId = course.lessons?.[0]?.id || '';
   redeemStatus.textContent = '';
   enrollStatus.textContent = '';
+  if (enrollCouponInput) enrollCouponInput.value = '';
+  if (couponStatus) couponStatus.textContent = '';
   renderCourseModal();
 
   courseModal.hidden = false;
@@ -1032,12 +1096,13 @@ function renderCourseModal() {
     coursePayLinkBtn.hidden = true;
   }
 
+  const activePriceInr = activeCourseModalData.coupon?.finalPriceInr ?? Number(course.priceInr || 0);
   const upiId = (siteState.profile?.upiId || '').trim();
-  if (upiId && Number(course.priceInr || 0) > 0) {
+  if (upiId && activePriceInr > 0) {
     const upiParams = new URLSearchParams({
       pa: upiId,
       pn: 'Davinder Singh',
-      am: String(Number(course.priceInr)),
+      am: String(Number(activePriceInr)),
       cu: 'INR',
       tn: `${course.title} (Future Guitarist)`,
     });
@@ -1047,16 +1112,18 @@ function renderCourseModal() {
     upiPayLinkBtn.hidden = true;
   }
 
-  if (siteState.razorpayEnabled && Number(course.priceInr || 0) > 0) {
+  if (siteState.razorpayEnabled && activePriceInr > 0) {
     razorpayBuyBtn.hidden = false;
-    razorpayBuyBtn.textContent = `Pay ${formatPriceInr(course.priceInr)} Instantly`;
+    razorpayBuyBtn.textContent = `Pay ${formatPriceInr(activePriceInr)} Instantly`;
   } else {
     razorpayBuyBtn.hidden = true;
   }
 
-  enrollStepLabel.textContent = `Enroll & Pay (${formatPriceInr(course.priceInr)})`;
+  enrollStepLabel.textContent = activeCourseModalData.coupon
+    ? `Enroll & Pay (${formatPriceInr(activePriceInr)} · ${activeCourseModalData.coupon.code})`
+    : `Enroll & Pay (${formatPriceInr(activePriceInr)})`;
   paywallHeading.textContent = `Unlock "${course.title}"`;
-  paywallDesc.textContent = `Full course access for ${formatPriceInr(course.priceInr)}. Pay via UPI / Razorpay or enter an access code from Davinder.`;
+  paywallDesc.textContent = `Full course access for ${formatPriceInr(activePriceInr)}. Pay via UPI / Razorpay or enter an access code from Davinder.`;
 
   if (!lesson) {
     courseVideoMount.innerHTML = '<div class="slot-empty">No lessons uploaded to this course yet.</div>';
@@ -1300,6 +1367,45 @@ if (redeemCodeForm) {
   });
 }
 
+if (applyCouponBtn && enrollCouponInput) {
+  applyCouponBtn.addEventListener('click', async () => {
+    if (!activeCourseModalData || !serverOnline) return;
+    const rawCode = enrollCouponInput.value.trim().toUpperCase();
+    if (!rawCode) {
+      activeCourseModalData.coupon = null;
+      if (couponStatus) couponStatus.textContent = '';
+      renderCourseModal();
+      return;
+    }
+    if (couponStatus) couponStatus.textContent = 'Checking coupon...';
+    try {
+      const res = await fetch('/api/courses/coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ courseId: activeCourseModalData.course.id, couponCode: rawCode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        activeCourseModalData.coupon = null;
+        if (couponStatus) couponStatus.textContent = data.error || 'Invalid coupon.';
+        renderCourseModal();
+        return;
+      }
+      activeCourseModalData.coupon = {
+        code: data.code,
+        discountInr: data.discountInr,
+        finalPriceInr: data.finalPriceInr,
+      };
+      if (couponStatus) {
+        couponStatus.textContent = `Applied ${data.code}: ${formatPriceInr(data.discountInr)} off -> ${formatPriceInr(data.finalPriceInr)}`;
+      }
+      renderCourseModal();
+    } catch {
+      if (couponStatus) couponStatus.textContent = 'Could not validate coupon.';
+    }
+  });
+}
+
 if (courseEnrollForm) {
   courseEnrollForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -1312,6 +1418,8 @@ if (courseEnrollForm) {
     }
 
     const course = activeCourseModalData.course;
+    const finalPrice = activeCourseModalData.coupon?.finalPriceInr ?? course.priceInr;
+    const couponCode = activeCourseModalData.coupon?.code || '';
     if (serverOnline) {
       await fetch('/api/courses/enroll', {
         method: 'POST',
@@ -1320,6 +1428,7 @@ if (courseEnrollForm) {
           courseId: course.id,
           name,
           contact,
+          couponCode,
           paymentMethod: course.paymentLink ? 'Razorpay Link' : 'UPI / Cash Mohali',
         }),
       });
@@ -1327,7 +1436,7 @@ if (courseEnrollForm) {
 
     const cleanPhone = sanitizePhone(siteState.profile?.phone).replace(/^\+/, '');
     const waText = encodeURIComponent(
-      `Hi Davinder Sir, I want to unlock the course "${course.title}" (${formatPriceInr(course.priceInr)}).\nName: ${name}\nContact: ${contact}`
+      `Hi Davinder Sir, I want to unlock the course "${course.title}" (${formatPriceInr(finalPrice)}${couponCode ? ` with coupon ${couponCode}` : ''}).\nName: ${name}\nContact: ${contact}`
     );
     const waUrl = cleanPhone.length >= 10 ? `https://wa.me/${cleanPhone}?text=${waText}` : `https://wa.me/?text=${waText}`;
 
@@ -1362,11 +1471,12 @@ if (razorpayBuyBtn) {
     enrollStatus.textContent = 'Opening Razorpay checkout...';
 
     try {
+      const couponCode = activeCourseModalData.coupon?.code || '';
       await loadRazorpaySdk();
       const orderRes = await fetch('/api/courses/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ courseId: course.id, name, contact }),
+        body: JSON.stringify({ courseId: course.id, name, contact, couponCode }),
       });
       const orderData = await orderRes.json();
       if (!orderRes.ok) {
@@ -1392,6 +1502,7 @@ if (razorpayBuyBtn) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               courseId: course.id,
+              couponCode,
               name,
               contact,
               deviceId: getOrCreateDeviceId(),
@@ -1403,7 +1514,12 @@ if (razorpayBuyBtn) {
             enrollStatus.textContent = verifyData.error || 'Payment verification failed.';
             return;
           }
-          saveCourseToken(course.id, verifyData.courseToken);
+          if (verifyData.unlockedAll && Array.isArray(verifyData.allCourses)) {
+            verifyData.allCourses.forEach((c) => saveCourseToken(c.id, verifyData.courseToken));
+            siteState.courses = verifyData.allCourses;
+          } else {
+            saveCourseToken(course.id, verifyData.courseToken);
+          }
           activeCourseModalData = {
             course: verifyData.course,
             unlocked: true,
@@ -1873,7 +1989,31 @@ function renderAdminCourses() {
     .join('');
 
   if (lessonCourseSelect) lessonCourseSelect.innerHTML = optionsHtml;
-  if (codeCourseSelect) codeCourseSelect.innerHTML = optionsHtml;
+  if (codeCourseSelect) {
+    codeCourseSelect.innerHTML = `${optionsHtml}<option value="combo-all">All Courses Bundle (All Access)</option>`;
+  }
+
+  const coupons = adminFullData?.coupons || [];
+  if (adminCouponsList) {
+    adminCouponsList.innerHTML =
+      coupons.length === 0
+        ? '<div class="slot-empty">No promo coupons created yet.</div>'
+        : coupons
+            .map((cp) => {
+              const disc = Number(cp.discountPercent || 0) > 0 ? `${cp.discountPercent}% off` : `₹${cp.discountInr || 0} off`;
+              return `
+                <div class="admin-item-row">
+                  <div class="admin-item-meta">
+                    <strong>${escHtml(cp.code)} · ${escHtml(disc)}</strong>
+                  </div>
+                  <div class="admin-row-actions">
+                    <button type="button" class="btn btn-danger btn-sm" data-del-coupon="${escHtml(cp.code)}">Delete</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+  }
 
   const rzpStatus = adminFullData?.razorpayStatus || { configured: false, maskedKeyId: '' };
   if (razorpayStatusBadge) {
@@ -2482,6 +2622,44 @@ if (upiConfigForm) {
       profile: { ...(siteState.profile || {}), upiId },
     });
     rzpKeysMsg.textContent = upiId ? `UPI ID saved (${upiId}).` : 'UPI ID cleared.';
+  });
+}
+
+async function saveCouponsToServer(nextCoupons) {
+  if (!serverOnline || !getToken()) return;
+  const res = await fetch('/api/admin/coupons/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify({ coupons: nextCoupons }),
+  });
+  const data = await res.json();
+  if (res.ok && adminFullData) {
+    adminFullData.coupons = data.coupons;
+    renderAdminCourses();
+  }
+}
+
+if (addCouponForm) {
+  addCouponForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const code = (newCouponCode.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const discountPercent = Math.max(0, Math.min(90, Number(newCouponPercent.value || 0)));
+    const discountInr = Math.max(0, Number(newCouponFlat.value || 0));
+    if (!code || (discountPercent === 0 && discountInr === 0)) return;
+    const current = (adminFullData?.coupons || []).filter((c) => c.code !== code);
+    current.unshift({ code, discountPercent, discountInr, active: true });
+    addCouponForm.reset();
+    await saveCouponsToServer(current);
+  });
+}
+
+if (adminCouponsList) {
+  adminCouponsList.addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-del-coupon]');
+    if (!btn) return;
+    const code = btn.getAttribute('data-del-coupon');
+    const next = (adminFullData?.coupons || []).filter((c) => c.code !== code);
+    await saveCouponsToServer(next);
   });
 }
 
@@ -3758,8 +3936,170 @@ function initStudioDock() {
   });
 }
 
-// Boot
+// Boot + YouTube Speed / A-B Riff Looper + PWA Service Worker
+const toggleLooperBtn = document.getElementById('toggleLooperBtn');
+const looperDrawer = document.getElementById('looperDrawer');
+const looperSpeedPills = document.getElementById('looperSpeedPills');
+const loopSetABtn = document.getElementById('loopSetABtn');
+const loopSetBBtn = document.getElementById('loopSetBBtn');
+const loopClearBtn = document.getElementById('loopClearBtn');
+const loopRangeBadge = document.getElementById('loopRangeBadge');
+
+let ytPlayer = null;
+let ytApiLoading = false;
+let looperSpeed = 1;
+let loopA = null;
+let loopB = null;
+let loopTimerId = null;
+
+function formatMmSs(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function updateLoopBadge() {
+  if (!loopRangeBadge) return;
+  if (loopA !== null && loopB !== null && loopB > loopA) {
+    loopRangeBadge.textContent = `Looping ${formatMmSs(loopA)} -> ${formatMmSs(loopB)} (${looperSpeed}x)`;
+  } else if (loopA !== null) {
+    loopRangeBadge.textContent = `Start A: ${formatMmSs(loopA)} · Play & click Set B`;
+  } else {
+    loopRangeBadge.textContent = `Speed ${looperSpeed}x · Play video to mark A/B`;
+  }
+}
+
+function resetLooperState() {
+  loopA = null;
+  loopB = null;
+  looperSpeed = 1;
+  if (loopTimerId) {
+    clearInterval(loopTimerId);
+    loopTimerId = null;
+  }
+  if (looperSpeedPills) {
+    looperSpeedPills.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-speed') === '1'));
+  }
+  ytPlayer = null;
+  updateLoopBadge();
+}
+
+function ensureYtApiScript() {
+  if (window.YT && window.YT.Player) return Promise.resolve();
+  return new Promise((resolve) => {
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === 'function') prevReady();
+      resolve();
+    };
+    if (!ytApiLoading) {
+      ytApiLoading = true;
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+  });
+}
+
+function attachYtPlayer() {
+  const frameEl = document.getElementById('ytStageIframe');
+  if (!frameEl || !(window.YT && window.YT.Player)) return;
+  try {
+    ytPlayer = new window.YT.Player('ytStageIframe', {
+      events: {
+        onReady: () => {
+          if (looperSpeed !== 1 && ytPlayer?.setPlaybackRate) {
+            ytPlayer.setPlaybackRate(looperSpeed);
+          }
+        },
+      },
+    });
+  } catch {
+    ytPlayer = null;
+  }
+}
+
+if (toggleLooperBtn && looperDrawer) {
+  toggleLooperBtn.addEventListener('click', async () => {
+    const willOpen = looperDrawer.hidden;
+    looperDrawer.hidden = !willOpen;
+    toggleLooperBtn.setAttribute('aria-expanded', String(willOpen));
+    toggleLooperBtn.textContent = willOpen ? 'Hide Loop / Speed' : 'Loop / Speed';
+    if (willOpen) {
+      if (!document.getElementById('ytStageIframe') && activeId) {
+        loadVideo(activeId, true);
+      }
+      await ensureYtApiScript();
+      attachYtPlayer();
+    }
+  });
+}
+
+if (looperSpeedPills) {
+  looperSpeedPills.addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-speed]');
+    if (!btn) return;
+    looperSpeed = Number(btn.getAttribute('data-speed')) || 1;
+    looperSpeedPills.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b === btn));
+    if (!document.getElementById('ytStageIframe') && activeId) {
+      loadVideo(activeId, true);
+    }
+    await ensureYtApiScript();
+    if (!ytPlayer) attachYtPlayer();
+    if (ytPlayer?.setPlaybackRate) ytPlayer.setPlaybackRate(looperSpeed);
+    updateLoopBadge();
+  });
+}
+
+if (loopSetABtn) {
+  loopSetABtn.addEventListener('click', () => {
+    if (!ytPlayer?.getCurrentTime) {
+      if (loopRangeBadge) loopRangeBadge.textContent = 'Start video first, then click Set A.';
+      return;
+    }
+    loopA = ytPlayer.getCurrentTime();
+    if (loopB !== null && loopB <= loopA) loopB = null;
+    updateLoopBadge();
+  });
+}
+
+if (loopSetBBtn) {
+  loopSetBBtn.addEventListener('click', () => {
+    if (!ytPlayer?.getCurrentTime) {
+      if (loopRangeBadge) loopRangeBadge.textContent = 'Start video first, then click Set B.';
+      return;
+    }
+    const nowSec = ytPlayer.getCurrentTime();
+    if (loopA === null) loopA = Math.max(0, nowSec - 6);
+    loopB = Math.max(loopA + 1, nowSec);
+    if (loopTimerId) clearInterval(loopTimerId);
+    loopTimerId = setInterval(() => {
+      if (!ytPlayer?.getCurrentTime || loopA === null || loopB === null) return;
+      const t = ytPlayer.getCurrentTime();
+      if (t >= loopB || t < loopA - 0.5) {
+        ytPlayer.seekTo(loopA, true);
+      }
+    }, 220);
+    ytPlayer.seekTo(loopA, true);
+    updateLoopBadge();
+  });
+}
+
+if (loopClearBtn) {
+  loopClearBtn.addEventListener('click', () => {
+    loopA = null;
+    loopB = null;
+    if (loopTimerId) {
+      clearInterval(loopTimerId);
+      loopTimerId = null;
+    }
+    updateLoopBadge();
+  });
+}
+
 (async function init() {
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
   const origin = window.location.origin;
   const canonicalEl = document.querySelector('link[rel="canonical"]');
   const ogUrlEl = document.querySelector('meta[property="og:url"]');
