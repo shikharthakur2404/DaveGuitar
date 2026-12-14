@@ -2870,6 +2870,23 @@ h2 {
   font-size: 0.96rem;
 }
 
+.admin-course-head > div,
+.admin-lesson-mini > span {
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+.lead-status-select {
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--btn-radius, 8px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  max-width: 100%;
+}
+
 .course-codes-list {
   margin-top: 0.85rem;
 }
@@ -3137,17 +3154,29 @@ h2 {
 
   .details-list div,
   .form-row-2,
-  .admin-form-grid,
-  .hours-row {
+  .admin-form-grid {
     grid-template-columns: 1fr;
     gap: 0.35rem;
   }
 
+  .hours-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .hours-row .toggle-chip {
+    grid-column: 1 / -1;
+  }
+
   .type-pills,
   .level-pills,
-  .courses-grid,
-  .sales-summary {
+  .courses-grid {
     grid-template-columns: 1fr;
+  }
+
+  .sales-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
   }
 
   .day-strip {
@@ -3180,7 +3209,7 @@ h2 {
   }
 
   .admin-overlay {
-    padding: 1.4rem 0 6.5rem;
+    padding: 1.4rem 0 3rem;
   }
 
   .admin-shell {
