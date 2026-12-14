@@ -1034,6 +1034,13 @@ function renderCourses() {
   coursesGrid.querySelectorAll('[data-open-course]').forEach((btn) => {
     btn.addEventListener('click', () => openCourseModal(btn.getAttribute('data-open-course')));
   });
+  coursesGrid.querySelectorAll('.course-card').forEach((card) => {
+    card.addEventListener('pointermove', (ev) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${Math.round(ev.clientX - rect.left)}px`);
+      card.style.setProperty('--my', `${Math.round(ev.clientY - rect.top)}px`);
+    });
+  });
   observeReveals();
 }
 
@@ -1316,6 +1323,7 @@ if (markLessonDoneBtn) {
     setLessonCompleted(cid, activeCourseLessonId, nextDone);
     renderCourseModal();
     renderCourses();
+    if (nextDone && typeof pulseStudioSpark === 'function') pulseStudioSpark();
   });
 }
 
@@ -1403,6 +1411,7 @@ if (redeemCodeForm) {
       };
       redeemCodeInput.value = '';
       redeemStatus.textContent = 'Course unlocked!';
+      if (typeof pulseStudioSpark === 'function') pulseStudioSpark();
       renderCourses();
       renderCourseModal();
     } catch {
@@ -1571,6 +1580,7 @@ if (razorpayBuyBtn) {
             studentLabel: verifyData.studentLabel,
           };
           enrollStatus.textContent = `Paid & Unlocked! Save your code: ${verifyData.accessCode}`;
+          if (typeof pulseStudioSpark === 'function') pulseStudioSpark();
           renderCourses();
           renderCourseModal();
         },
@@ -3572,7 +3582,7 @@ function renderChordDiagram(key) {
       return `
         <text x="14" y="${y + 4}" fill="var(--text-dim)" font-size="11" font-weight="600">${name}</text>
         <text x="40" y="${y + 4}" fill="${markerColor}" font-size="12" font-weight="700" text-anchor="middle">${marker}</text>
-        <line x1="60" y1="${y}" x2="485" y2="${y}" stroke="rgba(220,210,195,0.42)" stroke-width="${thick}" />
+        <line class="fret-string" data-str="${idx}" x1="60" y1="${y}" x2="485" y2="${y}" stroke="rgba(220,210,195,0.42)" stroke-width="${thick}" />
       `;
     })
     .join('');
@@ -3597,7 +3607,7 @@ function renderChordDiagram(key) {
       const cy = yRows[idx];
       const finger = cfg.fingers[idx] || '';
       return `
-        <circle cx="${cx}" cy="${cy}" r="10.5" fill="var(--accent)" />
+        <circle class="fret-dot" data-str="${idx}" cx="${cx}" cy="${cy}" r="10.5" fill="var(--accent)" />
         <text x="${cx}" y="${cy + 3.5}" fill="var(--btn-on-accent)" font-size="10.5" font-weight="700" text-anchor="middle">${finger}</text>
       `;
     })
@@ -3614,6 +3624,17 @@ function renderChordDiagram(key) {
   `;
 }
 
+function pulseFretString(strIdx) {
+  if (!fretboardStage) return;
+  fretboardStage.querySelectorAll(`[data-str="${strIdx}"]`).forEach((el) => {
+    const cls = el.classList.contains('fret-string') ? 'is-vibrating' : 'is-plucked';
+    el.classList.remove(cls);
+    void el.getBoundingClientRect();
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), 460);
+  });
+}
+
 function strumActiveChord() {
   const cfg = CHORD_LIBRARY[activeChordKey];
   if (!cfg) return;
@@ -3621,7 +3642,10 @@ function strumActiveChord() {
   cfg.frets.forEach((fret, strIdx) => {
     if (fret < 0) return;
     const freq = OPEN_STRING_FREQS[strIdx] * Math.pow(2, fret / 12);
-    setTimeout(() => pluckGuitarTone(freq), step * 36);
+    setTimeout(() => {
+      pluckGuitarTone(freq);
+      pulseFretString(strIdx);
+    }, step * 36);
     step += 1;
   });
 }
@@ -3760,7 +3784,7 @@ if (toggleChordBtn && chordDrawer) {
       .map(
         (y, idx) => `
         <text x="14" y="${y + 4}" fill="var(--text-dim)" font-size="11" font-weight="600">${strNames[idx]}</text>
-        <line x1="56" y1="${y}" x2="520" y2="${y}" stroke="rgba(220,210,195,${idx >= 4 ? '0.68' : '0.3'})" stroke-width="${(2.5 - idx * 0.3).toFixed(2)}" />
+        <line class="fret-string" data-str="${idx}" x1="56" y1="${y}" x2="520" y2="${y}" stroke="rgba(220,210,195,${idx >= 4 ? '0.68' : '0.3'})" stroke-width="${(2.5 - idx * 0.3).toFixed(2)}" />
       `
       )
       .join('');
@@ -4188,6 +4212,11 @@ function observeReveals() {
 
 // Ambient Stage Dust / Snow Particles Canvas (default off on mobile for battery & smoothness)
 let particlesActive = window.innerWidth > 680;
+let sparkBoostUntil = 0;
+function pulseStudioSpark() {
+  sparkBoostUntil = performance.now() + 1400;
+}
+
 function initStudioParticles() {
   const canvas = document.getElementById('studioParticles');
   if (!canvas || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -4216,13 +4245,15 @@ function initStudioParticles() {
   function frame() {
     ctx.clearRect(0, 0, w, h);
     if (particlesActive) {
+      const boosting = performance.now() < sparkBoostUntil;
+      const mult = boosting ? 2.6 : 1;
       const isLight =
         document.documentElement.getAttribute('data-theme') === 'warm-parchment' ||
         document.documentElement.getAttribute('data-theme') === 'rosewood-forest';
-      const baseRgb = isLight ? '120, 82, 42' : '240, 232, 220';
+      const baseRgb = boosting ? '223, 166, 66' : isLight ? '120, 82, 42' : '240, 232, 220';
       flakes.forEach((f) => {
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(f.y * 0.012) * 0.15;
+        f.y += f.vy * mult;
+        f.x += f.vx * mult + Math.sin(f.y * 0.012) * 0.15;
         if (f.y > h + 6) {
           f.y = -6;
           f.x = Math.random() * w;
@@ -4230,14 +4261,75 @@ function initStudioParticles() {
         if (f.x < -6) f.x = w + 6;
         if (f.x > w + 6) f.x = -6;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${baseRgb}, ${f.alpha})`;
+        ctx.arc(f.x, f.y, boosting ? f.r * 1.25 : f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${baseRgb}, ${boosting ? Math.min(0.88, f.alpha + 0.25) : f.alpha})`;
         ctx.fill();
       });
     }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+}
+
+function initScrollIndicators() {
+  const headerEl = document.querySelector('.header');
+  const updateProgress = () => {
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const pct = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    if (headerEl) headerEl.style.setProperty('--scroll-progress', pct.toFixed(4));
+  };
+  updateProgress();
+  window.addEventListener('scroll', updateProgress, { passive: true });
+
+  const navLinks = [
+    ['listen', navListen],
+    ['courses', navCourses],
+    ['classes', navClasses],
+    ['contact', navContact],
+  ];
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const id = entry.target.getAttribute('id');
+          navLinks.forEach(([key, link]) => {
+            if (link) link.classList.toggle('is-in-view', key === id);
+          });
+        });
+      },
+      { rootMargin: '-30% 0px -55% 0px' }
+    );
+    navLinks.forEach(([key]) => {
+      const sec = document.getElementById(key);
+      if (sec) io.observe(sec);
+    });
+  }
+}
+
+function animateHeroStats() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const targets = document.querySelectorAll('.hero-proof-bar strong');
+  if (!targets.length) return;
+  const specs = [
+    { el: targets[0], end: 1.1, decimals: 1, suffix: 'K+' },
+    { el: targets[1], end: 93, decimals: 0, suffix: '' },
+    { el: targets[2], end: 97.7, decimals: 1, suffix: 'K+' },
+  ];
+  const duration = 900;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    specs.forEach(({ el, end, decimals, suffix }) => {
+      if (!el) return;
+      const val = end * eased;
+      el.textContent = `${decimals > 0 ? val.toFixed(decimals) : Math.round(val)}${suffix}`;
+    });
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // Floating Studio Command Dock
@@ -4542,6 +4634,8 @@ if (loopClearBtn) {
   }
   initStudioParticles();
   initStudioDock();
+  initScrollIndicators();
+  animateHeroStats();
   await fetchPublicSite();
   renderPublicSite();
   observeReveals();

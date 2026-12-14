@@ -220,6 +220,20 @@ textarea {
   border-bottom: 1px solid var(--border);
 }
 
+.header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff));
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-progress, 0));
+  pointer-events: none;
+  z-index: 2;
+}
+
 .header-inner {
   display: flex;
   align-items: center;
@@ -255,8 +269,9 @@ textarea {
   color: var(--text-muted);
 }
 
-.nav a:hover {
-  color: var(--text);
+.nav a:hover,
+.nav a.is-in-view {
+  color: var(--accent);
 }
 
 .nav-yt {
@@ -446,8 +461,29 @@ textarea {
 }
 
 .btn-primary {
+  position: relative;
+  overflow: hidden;
   background: var(--accent);
   color: var(--btn-on-accent);
+}
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.32) 50%, transparent 80%);
+  transform: translateX(-160%);
+  pointer-events: none;
+}
+
+.btn-primary:hover::after {
+  animation: ctaSheen 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#heroPrimaryCta::after,
+.course-card-bundle .btn-primary::after {
+  animation: ctaSheenAuto 5.4s 1.6s ease-in-out infinite;
 }
 
 .btn-primary:hover {
@@ -3270,13 +3306,104 @@ h2 {
 }
 
 .course-card {
+  position: relative;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 11%, transparent), transparent 65%),
+    var(--surface);
   transition: border-color var(--ease), transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 260ms ease;
 }
 
 .course-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
   transform: translateY(-4px);
-  box-shadow: 0 18px 42px -24px color-mix(in srgb, var(--accent) 32%, transparent);
+  box-shadow: 0 18px 42px -24px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.course-card-bundle {
+  box-shadow: 0 14px 36px -22px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+@keyframes ctaSheen {
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes ctaSheenAuto {
+  0%,
+  72% {
+    transform: translateX(-160%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes drawerReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stringVibrate {
+  0%,
+  100% {
+    transform: translateY(0);
+    stroke: var(--accent);
+  }
+  20% {
+    transform: translateY(-1.8px);
+    stroke: #fff3d6;
+  }
+  45% {
+    transform: translateY(1.6px);
+    stroke: var(--accent);
+  }
+  70% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes dotPulse {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(223, 166, 66, 0));
+  }
+  40% {
+    transform: scale(1.22);
+    filter: drop-shadow(0 0 8px var(--accent));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(223, 166, 66, 0));
+  }
+}
+
+.looper-drawer:not([hidden]),
+.tuner-drawer:not([hidden]),
+.metronome-drawer:not([hidden]),
+.tab-drawer:not([hidden]),
+.chord-drawer:not([hidden]),
+.faq-item[open] > p,
+.buyer-guide-card[open] > .buyer-guide-body {
+  animation: drawerReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fret-string.is-vibrating {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stringVibrate 420ms ease-out;
+}
+
+.fret-dot.is-plucked {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dotPulse 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .track-row,
@@ -3323,7 +3450,15 @@ h2 {
   .dock-waves span,
   .course-modal:not([hidden]) .course-dialog,
   .booking-done:not([hidden]),
-  .path-result.is-swapping {
+  .path-result.is-swapping,
+  .btn-primary::after,
+  .looper-drawer:not([hidden]),
+  .tuner-drawer:not([hidden]),
+  .metronome-drawer:not([hidden]),
+  .tab-drawer:not([hidden]),
+  .chord-drawer:not([hidden]),
+  .fret-string.is-vibrating,
+  .fret-dot.is-plucked {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
