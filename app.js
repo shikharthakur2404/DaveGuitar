@@ -3625,6 +3625,8 @@ const CHORD_LIBRARY = {
   D: { title: 'D · D Major (Bright Acoustic)', frets: [-1, -1, 0, 2, 3, 2], fingers: ['', '', '', '1', '3', '2'] },
   F: { title: 'F · F Major (First Full Barre)', frets: [1, 3, 3, 2, 1, 1], fingers: ['1', '3', '4', '2', '1', '1'], barre: 1 },
   Bm: { title: 'Bm · B Minor (Bollywood Ballad Barre)', frets: [-1, 2, 4, 4, 3, 2], fingers: ['', '1', '3', '4', '2', '1'], barre: 2 },
+  B: { title: 'B · B Major (Radiohead Creep Turn)', frets: [-1, 2, 4, 4, 4, 2], fingers: ['', '1', '2', '3', '4', '1'], barre: 2 },
+  Cm: { title: 'Cm · C Minor (Haunting Borrowed IV)', frets: [-1, 3, 5, 5, 4, 3], fingers: ['', '1', '3', '4', '2', '1'], barre: 3 },
 };
 let activeChordKey = 'Em';
 
@@ -3762,6 +3764,14 @@ if (toggleChordBtn && chordDrawer) {
       strum: 'Strum: D · U D U · D',
       bpm: 84,
       chords: ['Am', 'D', 'G', 'C'],
+    },
+    creep: {
+      label: 'Radiohead · Creep',
+      title: 'Radiohead · Creep (Alt-Rock Progression)',
+      capo: 'Capo: None',
+      strum: 'Arpeggio: E-A-D-G-B-G · Dynamic Mute',
+      bpm: 92,
+      chords: ['G', 'B', 'C', 'Cm'],
     },
   };
 
@@ -4313,23 +4323,46 @@ function initStudioParticles() {
     if (particlesActive) {
       const boosting = performance.now() < sparkBoostUntil;
       const mult = boosting ? 2.6 : 1;
-      const isLight =
-        document.documentElement.getAttribute('data-theme') === 'warm-parchment' ||
-        document.documentElement.getAttribute('data-theme') === 'rosewood-forest';
-      const baseRgb = boosting ? '223, 166, 66' : isLight ? '120, 82, 42' : '240, 232, 220';
+      const theme = document.documentElement.getAttribute('data-theme');
+      const isRain = theme === 'obsidian-rain';
+      const isLight = theme === 'warm-parchment' || theme === 'rosewood-forest';
+      const baseRgb = boosting
+        ? isRain
+          ? '143, 180, 217'
+          : '223, 166, 66'
+        : isRain
+          ? '172, 198, 228'
+          : isLight
+            ? '120, 82, 42'
+            : '240, 232, 220';
       flakes.forEach((f) => {
-        f.y += f.vy * mult;
-        f.x += f.vx * mult + Math.sin(f.y * 0.012) * 0.15;
-        if (f.y > h + 6) {
-          f.y = -6;
+        if (isRain) {
+          f.y += (f.vy * 4.4 + 0.9) * (boosting ? 1.8 : 1);
+          f.x -= 0.42 * (boosting ? 1.6 : 1);
+        } else {
+          f.y += f.vy * mult;
+          f.x += f.vx * mult + Math.sin(f.y * 0.012) * 0.15;
+        }
+        if (f.y > h + 16) {
+          f.y = -16;
           f.x = Math.random() * w;
         }
-        if (f.x < -6) f.x = w + 6;
-        if (f.x > w + 6) f.x = -6;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, boosting ? f.r * 1.25 : f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${baseRgb}, ${boosting ? Math.min(0.88, f.alpha + 0.25) : f.alpha})`;
-        ctx.fill();
+        if (f.x < -12) f.x = w + 12;
+        if (f.x > w + 12) f.x = -12;
+        if (isRain) {
+          const dropLen = 9 + f.r * 5.2;
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
+          ctx.lineTo(f.x - 1.8, f.y + dropLen);
+          ctx.strokeStyle = `rgba(${baseRgb}, ${boosting ? Math.min(0.65, f.alpha * 0.85) : f.alpha * 0.46})`;
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, boosting ? f.r * 1.25 : f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${baseRgb}, ${boosting ? Math.min(0.88, f.alpha + 0.25) : f.alpha})`;
+          ctx.fill();
+        }
       });
     }
     requestAnimationFrame(frame);

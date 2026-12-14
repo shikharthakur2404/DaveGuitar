@@ -172,6 +172,13 @@
             title="Midnight Cobalt"
             aria-label="Midnight Cobalt theme"
           ></button>
+          <button
+            type="button"
+            class="theme-swatch swatch-rain"
+            data-public-theme="obsidian-rain"
+            title="Nocturnal Rain Studio"
+            aria-label="Nocturnal Rain Studio theme"
+          ></button>
         </div>
         <button type="button" class="lang-toggle" id="langToggleBtn" aria-label="Switch language">
           ਪੰਜਾਬੀ
@@ -211,6 +218,7 @@
         <button type="button" class="filter-btn" data-public-theme="gibson-sunburst">Sunburst</button>
         <button type="button" class="filter-btn" data-public-theme="rosewood-forest">Forest</button>
         <button type="button" class="filter-btn" data-public-theme="midnight-cobalt">Cobalt</button>
+        <button type="button" class="filter-btn" data-public-theme="obsidian-rain">Nocturnal</button>
       </div>
       <button type="button" class="link-btn mobile-lang-btn" id="mobileLangBtn">
         Switch to ਪੰਜਾਬੀ
@@ -422,7 +430,7 @@
                 <div class="tab-drawer-head">
                   <div class="lab-seg-bar" id="labModeTabs" role="tablist" aria-label="Fretboard modes">
                     <button type="button" class="lab-seg-btn active" data-lab-mode="chords" role="tab" aria-selected="true">Chords</button>
-                    <button type="button" class="lab-seg-btn" data-lab-mode="songbook" role="tab" aria-selected="false">Desi Songbook</button>
+                    <button type="button" class="lab-seg-btn" data-lab-mode="songbook" role="tab" aria-selected="false">Desi &amp; Alt-Rock</button>
                     <button type="button" class="lab-seg-btn" data-lab-mode="sargam" role="tab" aria-selected="false">Sargam (PKK)</button>
                   </div>
                   <div class="lab-head-right">
@@ -441,6 +449,8 @@
                       <button type="button" class="filter-btn" data-chord="D">D</button>
                       <button type="button" class="filter-btn" data-chord="F">F Barre</button>
                       <button type="button" class="filter-btn" data-chord="Bm">Bm</button>
+                      <button type="button" class="filter-btn" data-chord="B">B</button>
+                      <button type="button" class="filter-btn" data-chord="Cm">Cm</button>
                     </div>
                   </div>
                   <div id="labPaneSongbook" hidden>
@@ -897,7 +907,7 @@
         <!-- Tab 1: Themes, 9 Layouts & Deletable Blocks -->
         <div class="admin-pane" data-admin-pane="appearance">
           <div class="admin-block">
-            <h3>6 Theme Presets</h3>
+            <h3>7 Theme Presets</h3>
             <div class="option-grid-3" id="themePicker">
               <button type="button" class="choice-card" data-theme-choice="amber-studio">
                 <span class="choice-preview"><i style="background:#0c0c0f"></i><i style="background:#dfa642"></i></span>
@@ -928,6 +938,11 @@
                 <span class="choice-preview"><i style="background:#080d17"></i><i style="background:#38bdf8"></i></span>
                 <strong>Midnight Cobalt</strong>
                 <small>Modern Grotesk &amp; Studio Glass</small>
+              </button>
+              <button type="button" class="choice-card" data-theme-choice="obsidian-rain">
+                <span class="choice-preview"><i style="background:#07090d"></i><i style="background:#8fb4d9"></i></span>
+                <strong>Nocturnal Rain</strong>
+                <small>Storm Slate, Moonlight &amp; Rain FX</small>
               </button>
             </div>
           </div>

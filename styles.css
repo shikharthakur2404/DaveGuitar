@@ -141,6 +141,31 @@
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 40px -24px rgba(56, 189, 248, 0.25);
 }
 
+[data-theme='obsidian-rain'] {
+  color-scheme: dark;
+  --bg: #07090d;
+  --bg-tint: #0c1018;
+  --surface: rgba(14, 18, 26, 0.80);
+  --border: rgba(186, 204, 224, 0.13);
+  --border-strong: rgba(143, 180, 217, 0.44);
+  --text: #edf1f6;
+  --text-muted: #9aa7b8;
+  --text-dim: #7f8d9f;
+  --accent: #8fb4d9;
+  --accent-hover: #adc9e6;
+  --btn-on-accent: #070b12;
+  --tab-color: #cbdcf0;
+  --bg-atmosphere: radial-gradient(ellipse 75% 52% at 74% 8%, rgba(143, 180, 217, 0.14), rgba(223, 166, 66, 0.045) 45%, transparent 72%),
+    radial-gradient(ellipse 55% 40% at 15% 88%, rgba(100, 128, 168, 0.09), transparent 70%);
+  --bg-size: 100% 100%;
+  --theme-display: 'Cormorant Garamond', Georgia, serif;
+  --theme-sans: 'Plus Jakarta Sans', 'Noto Sans Gurmukhi', -apple-system, BlinkMacSystemFont, sans-serif;
+  --card-radius: 10px;
+  --btn-radius: 9px;
+  --card-blur: blur(14px);
+  --card-shadow: inset 0 1px 0 rgba(210, 226, 245, 0.08), 0 18px 42px -24px rgba(10, 14, 22, 0.9);
+}
+
 :root {
   --font-display: var(--theme-display, 'Cormorant Garamond', Georgia, serif);
   --font-sans: var(--theme-sans, 'Plus Jakarta Sans', 'Noto Sans Gurmukhi', -apple-system, BlinkMacSystemFont, sans-serif);
@@ -352,6 +377,10 @@ textarea {
 
 .swatch-cobalt {
   background: linear-gradient(135deg, #080d17 50%, #38bdf8 50%);
+}
+
+.swatch-rain {
+  background: linear-gradient(135deg, #07090d 50%, #8fb4d9 50%);
 }
 
 .mobile-theme-row {

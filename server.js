@@ -49,6 +49,7 @@ const ALLOWED_THEMES = new Set([
   'gibson-sunburst',
   'rosewood-forest',
   'midnight-cobalt',
+  'obsidian-rain',
 ]);
 const ALLOWED_LAYOUTS = new Set([
   'studio-split',
@@ -852,7 +853,7 @@ async function callGeminiDesignApi(apiKey, promptText, currentSite) {
     'Return ONLY a single valid JSON object matching this exact schema:',
     '{',
     '  "summary": "1 concise sentence describing the visual/layout redesign",',
-    '  "theme": "amber-studio" | "warm-parchment" | "midnight-stage" | "gibson-sunburst" | "rosewood-forest" | "midnight-cobalt",',
+    '  "theme": "amber-studio" | "warm-parchment" | "midnight-stage" | "gibson-sunburst" | "rosewood-forest" | "midnight-cobalt" | "obsidian-rain",',
     '  "layout": "studio-split" | "teacher-first" | "booking-forward" | "editorial-grid" | "cinema-stage" | "minimal-dossier" | "acoustic-reversed" | "tricity-hub" | "compact-studio",',
     '  "sectionOrder": permutation of ["listen", "classes", "contact"],',
     '  "fontPairing": "editorial-serif" | "modern-clean" | "classic-mono",',
