@@ -2,7 +2,7 @@
   "name": "strings-duet",
   "version": "1.0.0",
   "private": true,
-  "description": "Strings Duet — Sh. Davinder Singh Guitar Faculty & Studio Website",
+  "description": "Strings Duet - Sh. Davinder Singh Guitar Faculty & Studio Website",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

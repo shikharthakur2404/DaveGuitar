@@ -1,5 +1,9 @@
 data/secrets.json
 data/course_videos/
+data/course_sheets/
+.env
+.env.*
+adhd/
 .DS_Store
 node_modules/
 *.pdf
